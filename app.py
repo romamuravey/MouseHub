@@ -28,7 +28,8 @@ except Exception:
 
 APP_NAME = "MouseHub"
 APP_VERSION = "2.0.0"
-APP_DIR = Path(__file__).resolve().parent
+IS_FROZEN = getattr(sys, "frozen", False)
+APP_DIR = Path(sys.executable).resolve().parent if IS_FROZEN else Path(__file__).resolve().parent
 CONFIG_PATH = APP_DIR / "config.json"
 ICON_PATH = APP_DIR / "mousehub.ico"
 
@@ -570,8 +571,12 @@ def set_startup_enabled(enable: bool):
     key_path = r"Software\Microsoft\Windows\CurrentVersion\Run"
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_SET_VALUE) as k:
         if enable:
-            vbs = APP_DIR / "MouseHub.vbs"
-            winreg.SetValueEx(k, APP_NAME, 0, winreg.REG_SZ, f'wscript.exe "{vbs}" --minimized')
+            if IS_FROZEN:
+                cmd = f'"{Path(sys.executable).resolve()}" --minimized'
+            else:
+                vbs = APP_DIR / "MouseHub.vbs"
+                cmd = f'wscript.exe "{vbs}" --minimized'
+            winreg.SetValueEx(k, APP_NAME, 0, winreg.REG_SZ, cmd)
         else:
             try:
                 winreg.DeleteValue(k, APP_NAME)
