@@ -27,25 +27,114 @@ except Exception:
         pass
 
 APP_NAME = "MouseHub"
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.1.0"
 IS_FROZEN = getattr(sys, "frozen", False)
 APP_DIR = Path(sys.executable).resolve().parent if IS_FROZEN else Path(__file__).resolve().parent
 CONFIG_PATH = APP_DIR / "config.json"
 ICON_PATH = APP_DIR / "mousehub.ico"
 
-BG = "#12101a"
-CARD = "#1b1828"
-CARD_ALT = "#241f36"
-BORDER_DIM = "#2a243f"
-ACCENT = "#8b5cf6"
-ACCENT_HOVER = "#7c3aed"
-ACCENT2 = "#a78bfa"
-TEXT = "#f3f0ff"
-MUTED = "#a69ec4"
-GREEN = "#34d399"
-AMBER = "#fbbf24"
-BLUE = "#60a5fa"
-RED = "#f87171"
+# Color themes (instant live switching)
+THEMES: dict[str, dict[str, str]] = {
+    "violet": {
+        "name": "🟣 Фиолетовая",
+        "bg": "#110f1a",
+        "panel": "#181526",
+        "card": "#1f1b30",
+        "card_active": "#282140",
+        "card_alt": "#2b2542",
+        "border": "#332c4f",
+        "accent": "#8b5cf6",
+        "accent_hover": "#7c3aed",
+        "accent_soft": "#a78bfa",
+        "text": "#f3f0ff",
+        "muted": "#a39bc2",
+        "btn_fg": "#ffffff",
+        "green": "#34d399",
+        "amber": "#fbbf24",
+        "blue": "#60a5fa",
+        "red": "#f87171",
+    },
+    "obsidian": {
+        "name": "🌑 Обсидиан",
+        "bg": "#0e1116",
+        "panel": "#151a22",
+        "card": "#1c222d",
+        "card_active": "#232c3b",
+        "card_alt": "#273040",
+        "border": "#303a4d",
+        "accent": "#3b82f6",
+        "accent_hover": "#2563eb",
+        "accent_soft": "#60a5fa",
+        "text": "#f1f5f9",
+        "muted": "#94a3b8",
+        "btn_fg": "#ffffff",
+        "green": "#34d399",
+        "amber": "#fbbf24",
+        "blue": "#60a5fa",
+        "red": "#f87171",
+    },
+    "cyber": {
+        "name": "🌊 Кибер-циан",
+        "bg": "#09101a",
+        "panel": "#0f1928",
+        "card": "#152336",
+        "card_active": "#192d46",
+        "card_alt": "#1e324d",
+        "border": "#264060",
+        "accent": "#06b6d4",
+        "accent_hover": "#0891b2",
+        "accent_soft": "#22d3ee",
+        "text": "#ecfeff",
+        "muted": "#8ab4c9",
+        "btn_fg": "#07131d",
+        "green": "#34d399",
+        "amber": "#fbbf24",
+        "blue": "#38bdf8",
+        "red": "#fb7185",
+    },
+    "emerald": {
+        "name": "🌿 Изумруд",
+        "bg": "#0c1411",
+        "panel": "#121e19",
+        "card": "#182822",
+        "card_active": "#1e352c",
+        "card_alt": "#243d33",
+        "border": "#2d4c40",
+        "accent": "#10b981",
+        "accent_hover": "#059669",
+        "accent_soft": "#34d399",
+        "text": "#ecfdf5",
+        "muted": "#8fb8a8",
+        "btn_fg": "#051912",
+        "green": "#34d399",
+        "amber": "#fbbf24",
+        "blue": "#60a5fa",
+        "red": "#f87171",
+    },
+    "light": {
+        "name": "☀️ Светлая",
+        "bg": "#f2f4f8",
+        "panel": "#ffffff",
+        "card": "#f8f9fc",
+        "card_active": "#ede9fe",
+        "card_alt": "#e5e7f0",
+        "border": "#d5d9e5",
+        "accent": "#7c3aed",
+        "accent_hover": "#6d28d9",
+        "accent_soft": "#6d28d9",
+        "text": "#18181b",
+        "muted": "#64748b",
+        "btn_fg": "#ffffff",
+        "green": "#059669",
+        "amber": "#d97706",
+        "blue": "#2563eb",
+        "red": "#dc2626",
+    },
+}
+
+THEME_ORDER = ["violet", "obsidian", "cyber", "emerald", "light"]
+THEME_NAMES = [THEMES[k]["name"] for k in THEME_ORDER]
+THEME_NAME_TO_ID = {THEMES[k]["name"]: k for k in THEME_ORDER}
 
 _MUTEX_HANDLE = None
 
@@ -71,16 +160,16 @@ for _n in range(10):
     VK_MAP[f"Num{_n}"] = 0x60 + _n
 
 VK_MAP.update({
-    "Ctrl": 0xA2,        # VK_LCONTROL
+    "Ctrl": 0xA2,
     "LCtrl": 0xA2,
     "RCtrl": 0xA3,
-    "Shift": 0xA0,       # VK_LSHIFT
+    "Shift": 0xA0,
     "LShift": 0xA0,
     "RShift": 0xA1,
-    "Alt": 0xA4,         # VK_LMENU
+    "Alt": 0xA4,
     "LAlt": 0xA4,
     "RAlt": 0xA5,
-    "Win": 0x5B,         # VK_LWIN
+    "Win": 0x5B,
     "LWin": 0x5B,
     "RWin": 0x5C,
     "Tab": 0x09,
@@ -134,27 +223,31 @@ VK_ALIASES = {
     "super": 0x5B,
     "meta": 0x5B,
     "prtsc": 0x2C,
-    "minus": 0xBD,
-    "plus": 0xBB,
-    "equal": 0xBB,
-    "comma": 0xBC,
-    "period": 0xBE,
-    "slash": 0xBF,
+    "→": 0x27,
+    "->": 0x27,
+    "←": 0x25,
+    "<-": 0x25,
+    "↑": 0x26,
+    "↓": 0x28,
     "[": 0xDB,
     "]": 0xDD,
+    ",": 0xBC,
+    ".": 0xBE,
+    "/": 0xBF,
+    "-": 0xBD,
+    "=": 0xBB,
 }
 
-# Reverse map for live key capture (prefer clean canonical names)
+MODIFIER_VKS = {0x10, 0x11, 0x12, 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0x5B, 0x5C}
+
 VK_TO_NAME: dict[int, str] = {}
 for _name, _vk in VK_MAP.items():
     if _vk not in VK_TO_NAME:
         VK_TO_NAME[_vk] = _name
-# Normalize generic modifier VKs as well
 VK_TO_NAME.setdefault(0x11, "Ctrl")
 VK_TO_NAME.setdefault(0x10, "Shift")
 VK_TO_NAME.setdefault(0x12, "Alt")
 
-# Keys commonly bound to extra mouse buttons in G HUB / Razer / etc.
 TRIGGER_KEY_CHOICES = (
     [f"F{i}" for i in range(13, 25)]
     + [f"F{i}" for i in range(1, 13)]
@@ -163,52 +256,54 @@ TRIGGER_KEY_CHOICES = (
     + ["Num/", "Num*", "Num-", "Num+"]
 )
 
-# Extended keys requiring KEYEVENTF_EXTENDEDKEY in SendInput
 EXTENDED_VKS = {
-    0x21, 0x22, 0x23, 0x24,  # PgUp, PgDn, End, Home
-    0x25, 0x26, 0x27, 0x28,  # Left, Up, Right, Down
-    0x2C, 0x2D, 0x2E,        # PrtSc, Ins, Del
-    0x5B, 0x5C,              # LWin, RWin
-    0xA3, 0xA5,              # RCtrl, RAlt
-    0x6F,                    # Num/
+    0x21, 0x22, 0x23, 0x24,
+    0x25, 0x26, 0x27, 0x28,
+    0x2C, 0x2D, 0x2E,
+    0x5B, 0x5C,
+    0xA3, 0xA5,
+    0x6F,
 }
 
-# Built-in action catalog for the UI selector
-ACTION_CATALOG = [
-    ("none", "— Без действия (не перехватывать)", False, ""),
-    ("desktop_cycle", "🔄 Перелистнуть рабочий стол (по кругу)", False, ""),
-    ("desktop_next", "🖥️ Следующий рабочий стол (Win+Ctrl+→)", False, ""),
-    ("desktop_prev", "🖥️ Предыдущий рабочий стол (Win+Ctrl+←)", False, ""),
-    ("task_view", "🗂️ Обзор рабочих столов (Win+Tab)", False, ""),
-    ("ocr", "🔍 OCR-скриншот текста → буфер", False, ""),
-    ("topmost", "📌 Закрепить окно поверх всех", False, ""),
-    ("minimize_all", "🪟 Свернуть / вернуть все окна (Win+D)", False, ""),
-    ("fix_taskbar", "🛠️ Починить панель задач (поверх окон)", False, ""),
-    ("media_play_pause", "⏯️ Музыка: Пауза / Плей", False, ""),
-    ("media_next", "⏭️ Музыка: Следующий трек", False, ""),
-    ("media_prev", "⏮️ Музыка: Предыдущий трек", False, ""),
-    ("volume_mute", "🔇 Вкл / Выкл звук (Mute)", False, ""),
-    ("shortcut", "⌨️ Своя комбинация клавиш...", True, "ctrl+b"),
-    ("launch", "🚀 Запустить программу...", True, r"C:\Program Files\Everything\Everything.exe"),
+# Action types available in the "+ Добавить бинд" constructor
+ACTION_TYPES = [
+    ("shortcut", "⌨️ Комбинация клавиш (Win + Ctrl + →, Ctrl + B и др.)"),
+    ("desktop_cycle", "🔄 Перелистнуть рабочий стол по кругу (Win + Ctrl + → / ←)"),
+    ("ocr", "🔍 OCR-скриншот текста → буфер обмена"),
+    ("topmost", "📌 Закрепить / открепить окно поверх всех"),
+    ("fix_taskbar", "🛠️ Починить автоскрытие панели задач"),
+    ("media_play_pause", "⏯️ Медиа: Пауза / Плей"),
+    ("media_next", "⏭️ Медиа: Следующий трек"),
+    ("media_prev", "⏮️ Медиа: Предыдущий трек"),
+    ("volume_mute", "🔇 Звук: Вкл / Выкл (Mute)"),
+    ("launch", "🚀 Запустить программу (.exe / .bat)"),
 ]
-ACTION_BY_ID = {a[0]: a for a in ACTION_CATALOG}
-ACTION_TITLES = [a[1] for a in ACTION_CATALOG]
-TITLE_TO_ACTION_ID = {a[1]: a[0] for a in ACTION_CATALOG}
+ACTION_TYPE_BY_ID = {a[0]: a[1] for a in ACTION_TYPES}
+ACTION_TYPE_TITLES = [a[1] for a in ACTION_TYPES]
+ACTION_TITLE_TO_ID = {a[1]: a[0] for a in ACTION_TYPES}
 
-PROFILE_ICONS = ["🎮", "🎬", "⚡", "🖥️", "🎧", "💻", "🎨", "🌐", "🛠️", "🚀"]
-PROFILE_COLORS = [
-    ("Изумрудный", "#34d399"),
-    ("Янтарный", "#fbbf24"),
-    ("Фиолетовый", "#a78bfa"),
-    ("Голубой", "#60a5fa"),
-    ("Розовый", "#f472b6"),
-    ("Коралловый", "#f87171"),
+# Quick-insert shortcut templates (always shows real key combination!)
+QUICK_SHORTCUTS = [
+    ("Win + Ctrl + →  (Следующий рабочий стол)", "Win + Ctrl + Right"),
+    ("Win + Ctrl + ←  (Предыдущий рабочий стол)", "Win + Ctrl + Left"),
+    ("Win + Tab  (Обзор рабочих столов)", "Win + Tab"),
+    ("Win + D  (Свернуть / вернуть все окна)", "Win + D"),
+    ("Win + Shift + S  (Скриншот Windows)", "Win + Shift + S"),
+    ("Ctrl + B  (Разрезать клип в DaVinci)", "Ctrl + B"),
+    ("Shift + Backspace  (Удалить со сдвигом)", "Shift + Backspace"),
+    ("Ctrl + Z  (Отменить)", "Ctrl + Z"),
+    ("Ctrl + Shift + Z  (Повторить)", "Ctrl + Shift + Z"),
+    ("Alt + Tab  (Переключить окно)", "Alt + Tab"),
+    ("Ctrl + W  (Закрыть вкладку)", "Ctrl + W"),
+    ("Alt + F4  (Закрыть окно)", "Alt + F4"),
 ]
+
+PROFILE_ICONS = ["⚡", "🎮", "🎬", "🖥️", "🎧", "💻", "🎨", "🌐", "🛠️", "🚀", "📁", "⭐"]
 
 user32 = ctypes.windll.user32
 kernel32 = ctypes.windll.kernel32
 
-# Explicit 64-bit Win32 signatures (crucial so HWND_TOPMOST = -1 is 64-bit 0xFFFFFFFFFFFFFFFF)
+# Explicit 64-bit Win32 signatures
 user32.GetForegroundWindow.restype = wintypes.HWND
 user32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
 user32.GetAncestor.restype = wintypes.HWND
@@ -232,8 +327,9 @@ user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
 user32.FindWindowW.restype = wintypes.HWND
 user32.MapVirtualKeyW.argtypes = [wintypes.UINT, wintypes.UINT]
 user32.MapVirtualKeyW.restype = wintypes.UINT
+user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+user32.GetAsyncKeyState.restype = ctypes.c_short
 
-# Win32 SendInput structs
 INPUT_KEYBOARD = 1
 KEYEVENTF_EXTENDEDKEY = 0x0001
 KEYEVENTF_KEYUP = 0x0002
@@ -276,13 +372,39 @@ def resolve_vk(token: str) -> int | None:
 
 
 def parse_combo(combo_str: str) -> list[int]:
-    parts = [p.strip() for p in combo_str.replace("-", "+").split("+") if p.strip()]
+    # Support "Win + Ctrl + ->", "Win + Ctrl + Right", "Ctrl+B", etc.
+    raw = combo_str.replace("->", " Right ").replace("<-", " Left ")
+    parts = [p.strip() for p in raw.split("+") if p.strip()]
     vks = []
     for p in parts:
         vk = resolve_vk(p)
         if vk is not None:
             vks.append(vk)
     return vks
+
+
+def format_combo_pretty(combo_str: str) -> str:
+    raw = combo_str.replace("->", "Right").replace("<-", "Left")
+    parts = [p.strip() for p in raw.split("+") if p.strip()]
+    pretty = []
+    arrow_map = {"right": "→", "left": "←", "up": "↑", "down": "↓"}
+    for p in parts:
+        low = p.lower()
+        if low in arrow_map:
+            pretty.append(arrow_map[low])
+        elif low in ("ctrl", "control", "lctrl", "rctrl"):
+            pretty.append("Ctrl")
+        elif low in ("shift", "lshift", "rshift"):
+            pretty.append("Shift")
+        elif low in ("alt", "lalt", "ralt"):
+            pretty.append("Alt")
+        elif low in ("win", "lwin", "rwin", "super", "meta"):
+            pretty.append("Win")
+        elif len(p) == 1:
+            pretty.append(p.upper())
+        else:
+            pretty.append(p[0].upper() + p[1:])
+    return " + ".join(pretty) if pretty else combo_str
 
 
 def send_vks(vks: list[int], pre_delay: float = 0.02):
@@ -314,7 +436,6 @@ def send_combo(combo_name: str):
 
 
 def get_virtual_desktop_info() -> tuple[int | None, int]:
-    """Return (current_index_0based, total_desktops) from Windows 10/11 registry."""
     try:
         with winreg.OpenKey(
             winreg.HKEY_CURRENT_USER,
@@ -339,49 +460,26 @@ def get_virtual_desktop_info() -> tuple[int | None, int]:
         return None, 0
 
 
-def switch_virtual_desktop(direction: str) -> tuple[str, str]:
-    """Switch Windows virtual desktop: 'next', 'prev', or 'cycle' (wraps around)."""
+def switch_virtual_desktop_cycle() -> tuple[str, str]:
     cur_idx, total = get_virtual_desktop_info()
-    vk_ctrl = VK_MAP["Ctrl"]
-    vk_win = VK_MAP["Win"]
-    vk_left = VK_MAP["Left"]
-    vk_right = VK_MAP["Right"]
+    vk_ctrl, vk_win, vk_left, vk_right = VK_MAP["Ctrl"], VK_MAP["Win"], VK_MAP["Left"], VK_MAP["Right"]
 
     if total == 1:
-        return "🖥️ Только 1 рабочий стол", "Нажми Win+Ctrl+D, чтобы создать второй"
+        return "🖥️ Только 1 рабочий стол", "Нажми Win + Ctrl + D, чтобы создать второй"
 
-    if direction == "cycle":
-        if cur_idx is not None and total >= 2:
-            if cur_idx < total - 1:
-                send_vks([vk_ctrl, vk_win, vk_right])
-                return f"🖥️ Рабочий стол {cur_idx + 2} / {total}", "Перелистывание →"
-            else:
-                # Wrap cleanly from last desktop back to Desktop 1
-                steps = cur_idx
-                for i in range(steps):
-                    send_vks([vk_ctrl, vk_win, vk_left], pre_delay=0.02 if i == 0 else 0.05)
-                return f"🖥️ Рабочий стол 1 / {total}", "Перелистывание по кругу ↩"
-        # Fallback if registry doesn't expose CurrentVirtualDesktop
-        send_vks([vk_ctrl, vk_win, vk_right])
-        return "🖥️ Следующий рабочий стол", "Win + Ctrl + →"
-
-    if direction == "next":
-        send_vks([vk_ctrl, vk_win, vk_right])
-        if cur_idx is not None and total >= 2:
-            nxt = min(total, cur_idx + 2)
-            return f"🖥️ Рабочий стол {nxt} / {total}", "Вправо (Win+Ctrl+→)"
-        return "🖥️ Следующий рабочий стол", "Win + Ctrl + →"
-
-    # direction == "prev"
-    send_vks([vk_ctrl, vk_win, vk_left])
     if cur_idx is not None and total >= 2:
-        prv = max(1, cur_idx)
-        return f"🖥️ Рабочий стол {prv} / {total}", "Влево (Win+Ctrl+←)"
-    return "🖥️ Предыдущий рабочий стол", "Win + Ctrl + ←"
+        if cur_idx < total - 1:
+            send_vks([vk_ctrl, vk_win, vk_right])
+            return f"🖥️ Рабочий стол {cur_idx + 2} / {total}", "Win + Ctrl + →"
+        else:
+            for i in range(cur_idx):
+                send_vks([vk_ctrl, vk_win, vk_left], pre_delay=0.02 if i == 0 else 0.05)
+            return f"🖥️ Рабочий стол 1 / {total}", "Win + Ctrl + ←"
+    send_vks([vk_ctrl, vk_win, vk_right])
+    return "🖥️ Рабочий стол", "Win + Ctrl + →"
 
 
 def fix_windows_taskbar() -> tuple[str, str]:
-    """Lift primary & secondary Windows taskbars back to HWND_TOPMOST."""
     HWND_TOPMOST = wintypes.HWND(-1)
     SWP_NOMOVE = 0x0002
     SWP_NOSIZE = 0x0001
@@ -401,7 +499,7 @@ def toggle_active_window_topmost() -> tuple[str, str]:
     hwnd = user32.GetForegroundWindow()
     if not hwnd:
         return "error", "Нет активного окна"
-    root_hwnd = user32.GetAncestor(hwnd, 2)  # GA_ROOT = 2
+    root_hwnd = user32.GetAncestor(hwnd, 2)
     if root_hwnd:
         hwnd = root_hwnd
 
@@ -452,65 +550,45 @@ def copy_to_clipboard(text: str):
         user32.CloseClipboard()
 
 
-def default_label_for_action(action: str, value: str = "") -> str:
-    if action == "shortcut":
-        return f"⌨️ {value.upper()}" if value else "⌨️ Комбинация клавиш"
-    if action == "launch":
-        if value:
-            stem = Path(value).stem
-            return f"🚀 {stem}"
-        return "🚀 Запустить программу"
-    info = ACTION_BY_ID.get(action)
-    if info:
-        return info[1]
-    return "— Без действия"
+def describe_bind(bind: dict) -> tuple[str, str]:
+    """Return (command_display, optional_note) for a bind entry."""
+    act = bind.get("action", "shortcut")
+    val = bind.get("value", "")
+    note = bind.get("note", "").strip()
+    if act == "shortcut":
+        return format_combo_pretty(val) or "—", note
+    if act == "desktop_cycle":
+        return "Win + Ctrl + → / ← (по кругу)", note or "Перелистывание рабочего стола"
+    if act == "launch":
+        cmd = Path(val).name if val else "Программа"
+        return f"🚀 {cmd}", note or val
+    labels = {
+        "ocr": ("🔍 OCR-скриншот → буфер", ""),
+        "topmost": ("📌 Закрепить окно поверх всех", ""),
+        "fix_taskbar": ("🛠️ Починить панель задач", ""),
+        "media_play_pause": ("⏯️ MediaPlayPause", "Пауза / Плей"),
+        "media_next": ("⏭️ MediaNext", "Следующий трек"),
+        "media_prev": ("⏮️ MediaPrev", "Предыдущий трек"),
+        "volume_mute": ("🔇 VolumeMute", "Вкл / Выкл звук"),
+    }
+    main, sub = labels.get(act, (act, ""))
+    return main, note or sub
 
 
 def default_config() -> dict:
+    """Clean, empty starter profile so every user builds their own binds freely."""
     return {
         "switch_key": "F16",
-        "action_keys": ["F13", "F14", "F15"],
+        "theme": "violet",
         "active_profile_index": 0,
         "profiles": [
             {
-                "id": "games",
-                "name": "Игры",
-                "icon": "🎮",
-                "color": "#34d399",
-                "passthrough": True,
-                "desc": "Пустой профиль — доп. кнопки работают как обычные игровые бинды",
-                "bindings": {
-                    "F13": {"action": "none", "label": "Игровой бинд (не перехватывается)"},
-                    "F14": {"action": "none", "label": "Игровой бинд (не перехватывается)"},
-                    "F15": {"action": "none", "label": "Игровой бинд (не перехватывается)"},
-                },
-            },
-            {
-                "id": "editing",
-                "name": "Монтаж (DaVinci)",
-                "icon": "🎬",
-                "color": "#fbbf24",
-                "passthrough": False,
-                "desc": "Горячие клавиши монтажа в DaVinci Resolve прямо на доп. кнопках мыши",
-                "bindings": {
-                    "F13": {"action": "shortcut", "value": "ctrl+b", "label": "✂️ Разрезать клип (Ctrl+B)"},
-                    "F14": {"action": "shortcut", "value": "shift+backspace", "label": "🗑️ Удалить со сдвигом (Ripple)"},
-                    "F15": {"action": "shortcut", "value": "ctrl+z", "label": "↩️ Отменить (Ctrl+Z)"},
-                },
-            },
-            {
-                "id": "qol",
-                "name": "QoL (Фишки)",
+                "id": "profile_1",
+                "name": "Профиль 1",
                 "icon": "⚡",
-                "color": "#a78bfa",
                 "passthrough": False,
-                "desc": "OCR-скриншот текста, закрепление окон поверх всех и перелистывание рабочих столов",
-                "bindings": {
-                    "F13": {"action": "ocr", "label": "🔍 OCR-скриншот текста → буфер"},
-                    "F14": {"action": "topmost", "label": "📌 Закрепить окно поверх всех"},
-                    "F15": {"action": "desktop_cycle", "label": "🔄 Перелистнуть рабочий стол (по кругу)"},
-                },
-            },
+                "bindings": [],
+            }
         ],
     }
 
@@ -520,19 +598,43 @@ def normalize_config(cfg: dict) -> dict:
         return default_config()
     if "switch_key" not in cfg or not resolve_vk(str(cfg["switch_key"])):
         cfg["switch_key"] = "F16"
-    if not isinstance(cfg.get("action_keys"), list) or not cfg["action_keys"]:
-        inferred = []
-        for p in cfg["profiles"]:
-            for k in p.get("bindings", {}).keys():
-                if k not in inferred and resolve_vk(k) is not None:
-                    inferred.append(k)
-        cfg["action_keys"] = inferred or ["F13", "F14", "F15"]
-    # Ensure every profile has entries for all configured action_keys
-    for p in cfg["profiles"]:
-        binds = p.setdefault("bindings", {})
-        for k in cfg["action_keys"]:
-            if k not in binds:
-                binds[k] = {"action": "none", "label": "— Без действия"}
+    if cfg.get("theme") not in THEMES:
+        cfg["theme"] = "violet"
+
+    # Migrate legacy dict-based bindings -> ordered list of {key, action, value, note}
+    for idx, p in enumerate(cfg["profiles"]):
+        p.setdefault("id", f"profile_{idx + 1}")
+        p.setdefault("name", f"Профиль {idx + 1}")
+        p.setdefault("icon", "⚡")
+        p.setdefault("passthrough", False)
+        raw_b = p.get("bindings", [])
+        if isinstance(raw_b, dict):
+            migrated = []
+            for k, entry in raw_b.items():
+                if not isinstance(entry, dict):
+                    continue
+                act = entry.get("action", "none")
+                if act == "none":
+                    continue
+                val = entry.get("value", "")
+                if act == "desktop_next":
+                    act, val = "shortcut", "Win + Ctrl + Right"
+                elif act == "desktop_prev":
+                    act, val = "shortcut", "Win + Ctrl + Left"
+                elif act == "task_view":
+                    act, val = "shortcut", "Win + Tab"
+                elif act == "minimize_all":
+                    act, val = "shortcut", "Win + D"
+                migrated.append({
+                    "key": k,
+                    "action": act,
+                    "value": val,
+                    "note": entry.get("note", ""),
+                })
+            p["bindings"] = migrated
+        elif not isinstance(raw_b, list):
+            p["bindings"] = []
+
     cfg["active_profile_index"] = int(cfg.get("active_profile_index", 0)) % len(cfg["profiles"])
     return cfg
 
@@ -542,7 +644,7 @@ def load_config() -> dict:
         try:
             with open(CONFIG_PATH, "r", encoding="utf-8") as f:
                 d = json.load(f)
-            if "profiles" in d and "switch_key" in d:
+            if "profiles" in d:
                 d = normalize_config(d)
                 save_config(d)
                 return d
@@ -624,23 +726,28 @@ user32.CallNextHookEx.restype = ctypes.c_longlong
 user32.UnhookWindowsHookEx.argtypes = [wintypes.HHOOK]
 
 
+def is_vk_down(vk: int) -> bool:
+    return bool(user32.GetAsyncKeyState(vk) & 0x8000)
+
+
 class FloatingHUD:
     """Click-through, non-activating HUD pill shown briefly on primary monitor."""
 
-    def __init__(self, root: tk.Tk):
+    def __init__(self, root: tk.Tk, theme: dict[str, str]):
         self.root = root
+        self.theme = theme
         self.win = tk.Toplevel(root)
         self.win.overrideredirect(True)
         self.win.attributes("-topmost", True)
-        self.win.attributes("-alpha", 0.93)
-        self.win.configure(bg=ACCENT)
+        self.win.attributes("-alpha", 0.94)
+        self.win.configure(bg=theme["accent"])
 
-        inner = tk.Frame(self.win, bg="#151221", padx=20, pady=10)
-        inner.pack(padx=2, pady=2)
+        self.inner = tk.Frame(self.win, bg=theme["panel"], padx=20, pady=10)
+        self.inner.pack(padx=2, pady=2)
 
-        self.lbl_title = tk.Label(inner, text="", bg="#151221", fg=TEXT, font=("Segoe UI", 13, "bold"))
+        self.lbl_title = tk.Label(self.inner, text="", bg=theme["panel"], fg=theme["text"], font=("Segoe UI", 13, "bold"))
         self.lbl_title.pack()
-        self.lbl_sub = tk.Label(inner, text="", bg="#151221", fg=MUTED, font=("Segoe UI", 9))
+        self.lbl_sub = tk.Label(self.inner, text="", bg=theme["panel"], fg=theme["muted"], font=("Segoe UI", 9))
         self.lbl_sub.pack(pady=(2, 0))
 
         self.win.update_idletasks()
@@ -659,11 +766,19 @@ class FloatingHUD:
         self.win.withdraw()
         self._hide_job = None
 
-    def show(self, title: str, subtitle: str = "", border_color: str = ACCENT, duration_ms: int = 2100):
+    def apply_theme(self, theme: dict[str, str]):
+        self.theme = theme
+        self.inner.configure(bg=theme["panel"])
+        self.lbl_title.configure(bg=theme["panel"], fg=theme["text"])
+        self.lbl_sub.configure(bg=theme["panel"], fg=theme["muted"])
+
+    def show(self, title: str, subtitle: str = "", border_color: str | None = None, duration_ms: int = 2000):
+        col = border_color or self.theme["accent"]
+
         def _do():
             if self._hide_job:
                 self.root.after_cancel(self._hide_job)
-            self.win.configure(bg=border_color)
+            self.win.configure(bg=col)
             self.lbl_title.config(text=title)
             self.lbl_sub.config(text=subtitle)
             self.win.update_idletasks()
@@ -682,433 +797,255 @@ class FloatingHUD:
         self.root.after(0, _do)
 
 
-class KeysDialog(tk.Toplevel):
-    """Configure switch key and custom action button keys (with live key capture)."""
+class BindEditorDialog(tk.Toplevel):
+    """Add or edit a single bind: pick trigger key + choose command / hotkey combo."""
 
-    def __init__(self, app: "MouseHubApp"):
+    def __init__(self, app: "MouseHubApp", profile_idx: int, bind_idx: int | None = None):
         super().__init__(app.root)
         self.app = app
-        self.title("Настройка клавиш мыши / триггеров")
-        self.configure(bg=BG)
-        self.geometry("540x430")
-        self.minsize(500, 380)
+        self.t = app.theme()
+        self.profile_idx = profile_idx
+        self.bind_idx = bind_idx
+        self.is_new = bind_idx is None
+
+        prof = app.cfg["profiles"][profile_idx]
+        if self.is_new:
+            used_keys = {b.get("key") for b in prof.get("bindings", [])} | {app.cfg.get("switch_key", "F16")}
+            default_key = next((k for k in TRIGGER_KEY_CHOICES if k not in used_keys), "F13")
+            self.bind = {"key": default_key, "action": "shortcut", "value": "Win + Ctrl + Right", "note": ""}
+        else:
+            self.bind = json.loads(json.dumps(prof["bindings"][bind_idx]))
+
+        self.title("Новый бинд" if self.is_new else f"Редактировать бинд ({self.bind['key']})")
+        self.configure(bg=self.t["bg"])
+        self.geometry("620x470")
+        self.minsize(580, 440)
         self.transient(app.root)
         self.grab_set()
-
-        self.switch_var = tk.StringVar(value=app.cfg.get("switch_key", "F16"))
-        self.action_keys: list[str] = list(app.cfg.get("action_keys", ["F13", "F14", "F15"]))
-        self.key_vars: list[tk.StringVar] = []
-        self.capturing_target = None
-
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
-        hdr = tk.Frame(self, bg=CARD, padx=16, pady=12)
+        # Header
+        hdr = tk.Frame(self, bg=self.t["panel"], padx=16, pady=12)
         hdr.pack(fill="x")
-        tk.Label(hdr, text="⌨️ Настройка клавиш-триггеров", bg=CARD, fg=TEXT, font=("Segoe UI", 12, "bold")).pack(anchor="w")
         tk.Label(
             hdr,
-            text="Укажи клавиши, на которые забинжены доп. кнопки мыши (можно «Поймать» живым нажатием).",
-            bg=CARD, fg=MUTED, font=("Segoe UI", 9),
-        ).pack(anchor="w", pady=(2, 0))
+            text="➕ Добавить бинд" if self.is_new else "✏️ Изменить бинд",
+            bg=self.t["panel"], fg=self.t["text"], font=("Segoe UI", 12, "bold"),
+        ).pack(side="left")
 
-        body = tk.Frame(self, bg=BG, padx=16, pady=12)
+        body = tk.Frame(self, bg=self.t["bg"], padx=16, pady=14)
         body.pack(fill="both", expand=True)
 
-        # Switch key row
-        sw_card = tk.Frame(body, bg=CARD, padx=12, pady=10)
-        sw_card.pack(fill="x", pady=(0, 12))
-        tk.Label(sw_card, text="Переключение профиля:", bg=CARD, fg=TEXT, font=("Segoe UI", 10, "bold")).pack(side="left")
-        ttk.Combobox(sw_card, textvariable=self.switch_var, values=TRIGGER_KEY_CHOICES, width=10, state="readonly").pack(side="left", padx=10)
-        self.btn_cap_sw = tk.Button(
-            sw_card, text="🎯 Поймать", bg=CARD_ALT, fg=TEXT, activebackground=ACCENT,
-            relief="flat", padx=10, pady=3, font=("Segoe UI", 9),
-            command=lambda: self._start_capture("switch", self.btn_cap_sw),
+        # Step 1: Trigger key
+        step1 = tk.Frame(body, bg=self.t["card"], padx=14, pady=12)
+        step1.pack(fill="x", pady=(0, 12))
+        tk.Label(step1, text="1. Клавиша-триггер (кнопка мыши / клавиатуры):", bg=self.t["card"], fg=self.t["text"], font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(0, 8))
+        r1 = tk.Frame(step1, bg=self.t["card"])
+        r1.pack(fill="x")
+        self.var_key = tk.StringVar(value=self.bind.get("key", "F13"))
+        ttk.Combobox(r1, textvariable=self.var_key, values=TRIGGER_KEY_CHOICES, width=14, state="readonly").pack(side="left")
+        self.btn_cap_trigger = tk.Button(
+            r1, text="🎯 Поймать клавишу", bg=self.t["card_alt"], fg=self.t["text"],
+            activebackground=self.t["accent"], activeforeground=self.t["btn_fg"],
+            relief="flat", padx=12, pady=4, font=("Segoe UI", 9, "bold"), command=self._capture_trigger,
         )
-        self.btn_cap_sw.pack(side="right")
+        self.btn_cap_trigger.pack(side="left", padx=10)
 
-        # Action keys list header
-        top_row = tk.Frame(body, bg=BG)
-        top_row.pack(fill="x", pady=(0, 6))
-        tk.Label(top_row, text="Кнопки действий (используются во всех профилях):", bg=BG, fg=TEXT, font=("Segoe UI", 10, "bold")).pack(side="left")
+        # Step 2: Action / Command
+        step2 = tk.Frame(body, bg=self.t["card"], padx=14, pady=12)
+        step2.pack(fill="both", expand=True)
+        tk.Label(step2, text="2. Команда, которую она выполняет:", bg=self.t["card"], fg=self.t["text"], font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(0, 8))
+
+        cur_act = self.bind.get("action", "shortcut")
+        if cur_act not in ACTION_TYPE_BY_ID:
+            cur_act = "shortcut"
+        self.var_action = tk.StringVar(value=ACTION_TYPE_BY_ID[cur_act])
+        cb_act = ttk.Combobox(step2, textvariable=self.var_action, values=ACTION_TYPE_TITLES, state="readonly")
+        cb_act.pack(fill="x", pady=(0, 10))
+        cb_act.bind("<<ComboboxSelected>>", self._on_action_change)
+
+        # Dynamic panel for shortcut OR launch
+        self.param_frame = tk.Frame(step2, bg=self.t["card"])
+        self.param_frame.pack(fill="x")
+
+        # Shortcut widgets
+        self.shortcut_box = tk.Frame(self.param_frame, bg=self.t["card"])
+        tk.Label(self.shortcut_box, text="Комбинация клавиш (например: Win + Ctrl + Right, Win + Alt + Right, Ctrl + B):", bg=self.t["card"], fg=self.t["muted"], font=("Segoe UI", 9)).pack(anchor="w", pady=(0, 4))
+        sr1 = tk.Frame(self.shortcut_box, bg=self.t["card"])
+        sr1.pack(fill="x", pady=(0, 8))
+        self.var_combo = tk.StringVar(value=self.bind.get("value", "") if cur_act == "shortcut" else "Win + Ctrl + Right")
+        tk.Entry(
+            sr1, textvariable=self.var_combo, bg=self.t["bg"], fg=self.t["text"],
+            insertbackground=self.t["text"], relief="flat", font=("Consolas", 10, "bold"),
+        ).pack(side="left", fill="x", expand=True, ipady=5, padx=(0, 8))
+        self.btn_rec_combo = tk.Button(
+            sr1, text="🎙️ Записать хоткей", bg=self.t["accent"], fg=self.t["btn_fg"],
+            activebackground=self.t["accent_hover"], relief="flat", padx=12, pady=5,
+            font=("Segoe UI", 9, "bold"), command=self._capture_combo,
+        )
+        self.btn_rec_combo.pack(side="right")
+
+        sr2 = tk.Frame(self.shortcut_box, bg=self.t["card"])
+        sr2.pack(fill="x")
+        tk.Label(sr2, text="Быстрый выбор:", bg=self.t["card"], fg=self.t["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(0, 8))
+        self.var_quick = tk.StringVar(value="— Выбрать готовую комбинацию —")
+        cb_q = ttk.Combobox(sr2, textvariable=self.var_quick, values=[q[0] for q in QUICK_SHORTCUTS], state="readonly")
+        cb_q.pack(side="left", fill="x", expand=True)
+        cb_q.bind("<<ComboboxSelected>>", self._apply_quick_shortcut)
+
+        # Launch widgets
+        self.launch_box = tk.Frame(self.param_frame, bg=self.t["card"])
+        tk.Label(self.launch_box, text="Путь к программе (.exe / .bat):", bg=self.t["card"], fg=self.t["muted"], font=("Segoe UI", 9)).pack(anchor="w", pady=(0, 4))
+        lr1 = tk.Frame(self.launch_box, bg=self.t["card"])
+        lr1.pack(fill="x")
+        self.var_path = tk.StringVar(value=self.bind.get("value", "") if cur_act == "launch" else "")
+        tk.Entry(
+            lr1, textvariable=self.var_path, bg=self.t["bg"], fg=self.t["text"],
+            insertbackground=self.t["text"], relief="flat", font=("Consolas", 9),
+        ).pack(side="left", fill="x", expand=True, ipady=5, padx=(0, 8))
         tk.Button(
-            top_row, text="+ Добавить кнопку", bg=ACCENT, fg=TEXT, activebackground=ACCENT_HOVER,
-            relief="flat", padx=10, pady=3, font=("Segoe UI", 9, "bold"), command=self._add_slot,
+            lr1, text="Обзор...", bg=self.t["card_alt"], fg=self.t["text"],
+            activebackground=self.t["accent"], relief="flat", padx=12, pady=5,
+            font=("Segoe UI", 9), command=self._browse_exe,
         ).pack(side="right")
 
-        self.slots_frame = tk.Frame(body, bg=BG)
-        self.slots_frame.pack(fill="both", expand=True)
-        self._render_slots()
+        # Optional custom note
+        note_row = tk.Frame(step2, bg=self.t["card"])
+        note_row.pack(fill="x", pady=(12, 0))
+        tk.Label(note_row, text="Подпись (необяз.):", bg=self.t["card"], fg=self.t["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(0, 8))
+        self.var_note = tk.StringVar(value=self.bind.get("note", ""))
+        tk.Entry(
+            note_row, textvariable=self.var_note, bg=self.t["bg"], fg=self.t["text"],
+            insertbackground=self.t["text"], relief="flat", font=("Segoe UI", 9),
+        ).pack(side="left", fill="x", expand=True, ipady=4)
 
-        self.lbl_hint = tk.Label(body, text="", bg=BG, fg=AMBER, font=("Segoe UI", 9, "bold"))
-        self.lbl_hint.pack(anchor="w", pady=(6, 0))
+        self.lbl_status = tk.Label(step2, text="", bg=self.t["card"], fg=self.t["amber"], font=("Segoe UI", 9, "bold"))
+        self.lbl_status.pack(anchor="w", pady=(8, 0))
 
-        # Footer buttons
-        foot = tk.Frame(self, bg=CARD, padx=16, pady=10)
+        self._on_action_change()
+
+        # Footer
+        foot = tk.Frame(self, bg=self.t["panel"], padx=16, pady=10)
         foot.pack(fill="x")
         tk.Button(
-            foot, text="Отмена", bg=CARD_ALT, fg=TEXT, relief="flat", padx=14, pady=6,
-            font=("Segoe UI", 9), command=self._on_close,
+            foot, text="Отмена", bg=self.t["card_alt"], fg=self.t["text"],
+            relief="flat", padx=14, pady=6, font=("Segoe UI", 9), command=self._on_close,
         ).pack(side="right", padx=(8, 0))
         tk.Button(
-            foot, text="💾 Сохранить клавиши", bg=ACCENT, fg=TEXT, activebackground=ACCENT_HOVER,
-            relief="flat", padx=16, pady=6, font=("Segoe UI", 9, "bold"), command=self._save,
+            foot, text="💾 Сохранить бинд", bg=self.t["accent"], fg=self.t["btn_fg"],
+            activebackground=self.t["accent_hover"], relief="flat", padx=16, pady=6,
+            font=("Segoe UI", 9, "bold"), command=self._save,
         ).pack(side="right")
 
-    def _render_slots(self):
-        for w in self.slots_frame.winfo_children():
-            w.destroy()
-        self.key_vars = []
+    def _on_action_change(self, _e=None):
+        aid = ACTION_TITLE_TO_ID.get(self.var_action.get(), "shortcut")
+        self.shortcut_box.pack_forget()
+        self.launch_box.pack_forget()
+        if aid == "shortcut":
+            self.shortcut_box.pack(fill="x")
+        elif aid == "launch":
+            self.launch_box.pack(fill="x")
 
-        for idx, k in enumerate(self.action_keys):
-            row = tk.Frame(self.slots_frame, bg=CARD, padx=12, pady=8)
-            row.pack(fill="x", pady=4)
-            tk.Label(row, text=f"Кнопка #{idx + 1}:", bg=CARD, fg=MUTED, font=("Segoe UI", 10), width=11, anchor="w").pack(side="left")
-            var = tk.StringVar(value=k)
-            self.key_vars.append(var)
-            cb = ttk.Combobox(row, textvariable=var, values=TRIGGER_KEY_CHOICES, width=11, state="readonly")
-            cb.pack(side="left", padx=6)
-            cb.bind("<<ComboboxSelected>>", lambda _e, i=idx, v=var: self._set_slot(i, v.get()))
+    def _apply_quick_shortcut(self, _e=None):
+        sel = self.var_quick.get()
+        for title, combo in QUICK_SHORTCUTS:
+            if title == sel:
+                self.var_combo.set(combo)
+                break
 
-            btn_cap = tk.Button(
-                row, text="🎯 Поймать", bg=CARD_ALT, fg=TEXT, activebackground=ACCENT,
-                relief="flat", padx=10, pady=3, font=("Segoe UI", 9),
-            )
-            btn_cap.configure(command=lambda i=idx, b=btn_cap: self._start_capture(i, b))
-            btn_cap.pack(side="left", padx=6)
+    def _browse_exe(self):
+        p = filedialog.askopenfilename(
+            parent=self,
+            title="Выбери программу",
+            filetypes=[("Программы (*.exe;*.bat;*.lnk)", "*.exe;*.bat;*.lnk"), ("Все файлы", "*.*")],
+        )
+        if p:
+            self.var_path.set(os.path.normpath(p))
 
-            if len(self.action_keys) > 1:
-                tk.Button(
-                    row, text="✕", bg=BG, fg=RED, activebackground=CARD_ALT,
-                    relief="flat", padx=8, pady=3, font=("Segoe UI", 9, "bold"),
-                    command=lambda i=idx: self._remove_slot(i),
-                ).pack(side="right")
+    def _capture_trigger(self):
+        self.btn_cap_trigger.config(text="Нажми кнопку...", bg=self.t["amber"], fg="#111111")
+        self.lbl_status.config(text="Нажми нужную кнопку на мышке или клавиатуре (Esc — отмена)...")
 
-    def _set_slot(self, idx: int, val: str):
-        self.action_keys[idx] = val
-
-    def _add_slot(self):
-        if len(self.action_keys) >= 6:
-            messagebox.showinfo(APP_NAME, "Максимум 6 кнопок действий для удобства интерфейса.", parent=self)
-            return
-        used = set(self.action_keys) | {self.switch_var.get()}
-        cand = next((k for k in TRIGGER_KEY_CHOICES if k not in used), "F17")
-        self.action_keys.append(cand)
-        self._render_slots()
-
-    def _remove_slot(self, idx: int):
-        if len(self.action_keys) <= 1:
-            return
-        self.action_keys.pop(idx)
-        self._render_slots()
-
-    def _start_capture(self, target, btn: tk.Button):
-        self.capturing_target = target
-        btn.config(text="Нажми кнопку...", bg=AMBER, fg="#0f0d16")
-        self.lbl_hint.config(text="Ожидаю нажатие кнопки на мышке или клавиатуре (Esc — отмена)...")
-
-        def on_key(key_name: str):
+        def on_key(kname: str):
             def _apply():
                 if not self.winfo_exists():
                     return
-                self.lbl_hint.config(text="")
-                if key_name == "Esc":
-                    self._render_slots()
-                    self.btn_cap_sw.config(text="🎯 Поймать", bg=CARD_ALT, fg=TEXT)
-                    return
-                if target == "switch":
-                    self.switch_var.set(key_name)
-                    self.btn_cap_sw.config(text="🎯 Поймать", bg=CARD_ALT, fg=TEXT)
-                else:
-                    self.action_keys[target] = key_name
-                    self._render_slots()
+                self.btn_cap_trigger.config(text="🎯 Поймать клавишу", bg=self.t["card_alt"], fg=self.t["text"])
+                self.lbl_status.config(text="")
+                if kname != "Esc":
+                    self.var_key.set(kname)
             self.app.root.after(0, _apply)
 
+        self.app.capture_mode = "single"
         self.app.capture_callback = on_key
+
+    def _capture_combo(self):
+        self.btn_rec_combo.config(text="Жми хоткей...", bg=self.t["amber"], fg="#111111")
+        self.lbl_status.config(text="Зажми модификаторы (Win/Ctrl/Alt/Shift) и нажми основную клавишу (Esc — отмена)...")
+
+        def on_combo(combo_str: str):
+            def _apply():
+                if not self.winfo_exists():
+                    return
+                self.btn_rec_combo.config(text="🎙️ Записать хоткей", bg=self.t["accent"], fg=self.t["btn_fg"])
+                self.lbl_status.config(text="")
+                if combo_str != "Esc":
+                    self.var_combo.set(combo_str)
+            self.app.root.after(0, _apply)
+
+        self.app.capture_mode = "combo"
+        self.app.capture_callback = on_combo
 
     def _save(self):
         self.app.capture_callback = None
-        sw = self.switch_var.get().strip()
-        new_keys = [v.get().strip() for v in self.key_vars if v.get().strip()]
-        if not new_keys:
-            messagebox.showwarning(APP_NAME, "Нужна хотя бы одна кнопка действия.", parent=self)
+        key_name = self.var_key.get().strip()
+        if not key_name or resolve_vk(key_name) is None:
+            messagebox.showwarning(APP_NAME, "Выбери корректную клавишу-триггер.", parent=self)
             return
-        if len(set(new_keys)) != len(new_keys):
-            messagebox.showwarning(APP_NAME, "Клавиши действий не должны повторяться.", parent=self)
-            return
-        if sw in new_keys:
-            messagebox.showwarning(APP_NAME, f"Клавиша {sw} уже используется для смены профиля — выбери другую.", parent=self)
+        if key_name == self.app.cfg.get("switch_key"):
+            messagebox.showwarning(APP_NAME, f"Клавиша {key_name} уже занята переключением профилей!", parent=self)
             return
 
-        old_keys = list(self.app.cfg.get("action_keys", ["F13", "F14", "F15"]))
-        # Preserve existing slot assignments by position when renaming a key
-        for prof in self.app.cfg["profiles"]:
-            old_binds = prof.get("bindings", {})
-            new_binds = {}
-            for i, nk in enumerate(new_keys):
-                if nk in old_binds:
-                    new_binds[nk] = old_binds[nk]
-                elif i < len(old_keys) and old_keys[i] in old_binds:
-                    new_binds[nk] = old_binds[old_keys[i]]
-                else:
-                    new_binds[nk] = {"action": "none", "label": "— Без действия"}
-            prof["bindings"] = new_binds
+        aid = ACTION_TITLE_TO_ID.get(self.var_action.get(), "shortcut")
+        val = ""
+        if aid == "shortcut":
+            val = self.var_combo.get().strip()
+            if not parse_combo(val):
+                messagebox.showwarning(APP_NAME, "Укажи корректную комбинацию клавиш (например: Win + Ctrl + Right или Ctrl + B).", parent=self)
+                return
+        elif aid == "launch":
+            val = self.var_path.get().strip()
+            if not val:
+                messagebox.showwarning(APP_NAME, "Укажи путь к программе.", parent=self)
+                return
 
-        self.app.cfg["switch_key"] = sw
-        self.app.cfg["action_keys"] = new_keys
+        entry = {
+            "key": key_name,
+            "action": aid,
+            "value": val,
+            "note": self.var_note.get().strip(),
+        }
+
+        prof = self.app.cfg["profiles"][self.profile_idx]
+        binds = prof.setdefault("bindings", [])
+        if self.is_new:
+            # Replace if same key already exists in this profile, or append
+            existing_idx = next((i for i, b in enumerate(binds) if b.get("key") == key_name), None)
+            if existing_idx is not None:
+                binds[existing_idx] = entry
+            else:
+                binds.append(entry)
+        else:
+            binds[self.bind_idx] = entry
+
         save_config(self.app.cfg)
         self.app.refresh_ui()
-        self.app.hud.show("⌨️ Клавиши обновлены", f"Смена: {sw}  |  Кнопки: {', '.join(new_keys)}", ACCENT)
+        cmd_txt, _ = describe_bind(entry)
+        self.app.hud.show(f"✅ Бинд сохранён: {key_name}", cmd_txt)
         self.destroy()
 
     def _on_close(self):
         self.app.capture_callback = None
-        self.destroy()
-
-
-class ProfileEditorDialog(tk.Toplevel):
-    """Edit or create a profile and choose functions for every configured key."""
-
-    def __init__(self, app: "MouseHubApp", profile_idx: int | None = None):
-        super().__init__(app.root)
-        self.app = app
-        self.profile_idx = profile_idx
-        self.is_new = profile_idx is None
-
-        if self.is_new:
-            self.prof = {
-                "id": f"custom_{int(time.time())}",
-                "name": "Новый профиль",
-                "icon": "🖥️",
-                "color": "#60a5fa",
-                "passthrough": False,
-                "desc": "Пользовательский профиль",
-                "bindings": {k: {"action": "none", "label": "— Без действия"} for k in app.action_keys()},
-            }
-        else:
-            self.prof = json.loads(json.dumps(app.cfg["profiles"][profile_idx]))
-
-        self.title("Новый профиль" if self.is_new else f"Редактировать профиль: {self.prof['name']}")
-        self.configure(bg=BG)
-        self.geometry("760x560")
-        self.minsize(700, 500)
-        self.transient(app.root)
-        self.grab_set()
-
-        # Header
-        hdr = tk.Frame(self, bg=CARD, padx=16, pady=12)
-        hdr.pack(fill="x")
-        tk.Label(
-            hdr,
-            text=f"{'➕ Новый профиль' if self.is_new else '✏️ Настройка профиля и функций'}",
-            bg=CARD, fg=TEXT, font=("Segoe UI", 12, "bold"),
-        ).pack(side="left")
-
-        body = tk.Frame(self, bg=BG, padx=16, pady=12)
-        body.pack(fill="both", expand=True)
-
-        # Profile meta card
-        meta = tk.Frame(body, bg=CARD, padx=14, pady=12)
-        meta.pack(fill="x", pady=(0, 12))
-
-        row1 = tk.Frame(meta, bg=CARD)
-        row1.pack(fill="x", pady=(0, 8))
-
-        tk.Label(row1, text="Иконка:", bg=CARD, fg=MUTED, font=("Segoe UI", 9)).pack(side="left")
-        self.var_icon = tk.StringVar(value=self.prof.get("icon", "⚡"))
-        ttk.Combobox(row1, textvariable=self.var_icon, values=PROFILE_ICONS, width=4).pack(side="left", padx=(6, 12))
-
-        tk.Label(row1, text="Название:", bg=CARD, fg=MUTED, font=("Segoe UI", 9)).pack(side="left")
-        self.var_name = tk.StringVar(value=self.prof.get("name", ""))
-        tk.Entry(row1, textvariable=self.var_name, bg=BG, fg=TEXT, insertbackground=TEXT, relief="flat", width=26, font=("Segoe UI", 10)).pack(side="left", padx=(6, 12), ipady=3)
-
-        tk.Label(row1, text="Цвет:", bg=CARD, fg=MUTED, font=("Segoe UI", 9)).pack(side="left")
-        cur_col = self.prof.get("color", "#a78bfa")
-        color_names = [c[0] for c in PROFILE_COLORS]
-        matched_cname = next((c[0] for c in PROFILE_COLORS if c[1].lower() == cur_col.lower()), color_names[2])
-        self.var_color_name = tk.StringVar(value=matched_cname)
-        ttk.Combobox(row1, textvariable=self.var_color_name, values=color_names, width=12, state="readonly").pack(side="left", padx=6)
-
-        row2 = tk.Frame(meta, bg=CARD)
-        row2.pack(fill="x", pady=(0, 6))
-        tk.Label(row2, text="Описание:", bg=CARD, fg=MUTED, font=("Segoe UI", 9)).pack(side="left")
-        self.var_desc = tk.StringVar(value=self.prof.get("desc", ""))
-        tk.Entry(row2, textvariable=self.var_desc, bg=BG, fg=TEXT, insertbackground=TEXT, relief="flat", font=("Segoe UI", 9)).pack(side="left", fill="x", expand=True, padx=(6, 0), ipady=3)
-
-        self.var_pass = tk.BooleanVar(value=bool(self.prof.get("passthrough", False)))
-        tk.Checkbutton(
-            meta,
-            text="Игровой режим (passthrough) — не перехватывать кнопки, пропускать их напрямую в игры",
-            variable=self.var_pass, bg=CARD, fg=TEXT, selectcolor=BG,
-            activebackground=CARD, activeforeground=TEXT, font=("Segoe UI", 9),
-            command=self._toggle_passthrough_state,
-        ).pack(anchor="w", pady=(4, 0))
-
-        # Bindings section
-        tk.Label(body, text="Функции для каждой кнопки:", bg=BG, fg=TEXT, font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(0, 6))
-
-        self.binds_container = tk.Frame(body, bg=BG)
-        self.binds_container.pack(fill="both", expand=True)
-
-        self.rows_ui = {}
-        for key_name in app.action_keys():
-            b = self.prof.get("bindings", {}).get(key_name, {"action": "none", "label": "— Без действия"})
-            self._build_key_row(key_name, b)
-
-        self._toggle_passthrough_state()
-
-        # Footer
-        foot = tk.Frame(self, bg=CARD, padx=16, pady=10)
-        foot.pack(fill="x")
-        if not self.is_new and len(app.cfg["profiles"]) > 1:
-            tk.Button(
-                foot, text="🗑️ Удалить профиль", bg=BG, fg=RED, activebackground=CARD_ALT,
-                relief="flat", padx=12, pady=6, font=("Segoe UI", 9), command=self._delete_profile,
-            ).pack(side="left")
-
-        tk.Button(
-            foot, text="Отмена", bg=CARD_ALT, fg=TEXT, relief="flat", padx=14, pady=6,
-            font=("Segoe UI", 9), command=self.destroy,
-        ).pack(side="right", padx=(8, 0))
-        tk.Button(
-            foot, text="💾 Сохранить профиль", bg=ACCENT, fg=TEXT, activebackground=ACCENT_HOVER,
-            relief="flat", padx=16, pady=6, font=("Segoe UI", 9, "bold"), command=self._save,
-        ).pack(side="right")
-
-    def _build_key_row(self, key_name: str, binding: dict):
-        card = tk.Frame(self.binds_container, bg=CARD, padx=12, pady=10)
-        card.pack(fill="x", pady=5)
-
-        top = tk.Frame(card, bg=CARD)
-        top.pack(fill="x")
-
-        tk.Label(top, text=key_name, bg=BG, fg=ACCENT2, font=("Consolas", 11, "bold"), width=8, pady=3).pack(side="left", padx=(0, 10))
-
-        act_id = binding.get("action", "none")
-        if act_id not in ACTION_BY_ID:
-            act_id = "none"
-        act_var = tk.StringVar(value=ACTION_BY_ID[act_id][1])
-        cb = ttk.Combobox(top, textvariable=act_var, values=ACTION_TITLES, width=42, state="readonly")
-        cb.pack(side="left", fill="x", expand=True)
-
-        # Extra row for parameter (shortcut combo or program path)
-        param_row = tk.Frame(card, bg=CARD)
-        val_var = tk.StringVar(value=binding.get("value", ""))
-        lbl_param = tk.Label(param_row, text="", bg=CARD, fg=MUTED, font=("Segoe UI", 9))
-        lbl_param.pack(side="left", padx=(74, 6))
-        ent_val = tk.Entry(param_row, textvariable=val_var, bg=BG, fg=TEXT, insertbackground=TEXT, relief="flat", font=("Consolas", 9))
-        ent_val.pack(side="left", fill="x", expand=True, ipady=3)
-        btn_browse = tk.Button(
-            param_row, text="Обзор...", bg=CARD_ALT, fg=TEXT, activebackground=ACCENT,
-            relief="flat", padx=10, pady=2, font=("Segoe UI", 9),
-            command=lambda v=val_var: self._browse_exe(v),
-        )
-
-        def _update_param(*_args):
-            aid = TITLE_TO_ACTION_ID.get(act_var.get(), "none")
-            needs_val = ACTION_BY_ID[aid][2]
-            if not needs_val:
-                param_row.pack_forget()
-                return
-            param_row.pack(fill="x", pady=(6, 0))
-            if aid == "shortcut":
-                lbl_param.config(text="Клавиши (напр. ctrl+b, win+shift+s):")
-                btn_browse.pack_forget()
-                if not val_var.get().strip():
-                    val_var.set("ctrl+b")
-            elif aid == "launch":
-                lbl_param.config(text="Путь к .exe:")
-                btn_browse.pack(side="right", padx=(6, 0))
-                if not val_var.get().strip():
-                    val_var.set(r"C:\Program Files\Everything\Everything.exe")
-
-        cb.bind("<<ComboboxSelected>>", _update_param)
-        _update_param()
-
-        self.rows_ui[key_name] = {
-            "card": card,
-            "cb": cb,
-            "act_var": act_var,
-            "val_var": val_var,
-            "ent_val": ent_val,
-            "btn_browse": btn_browse,
-            "orig_binding": binding,
-        }
-
-    def _browse_exe(self, var: tk.StringVar):
-        p = filedialog.askopenfilename(
-            parent=self,
-            title="Выбери программу для запуска",
-            filetypes=[("Программы (*.exe;*.bat;*.lnk)", "*.exe;*.bat;*.lnk"), ("Все файлы", "*.*")],
-        )
-        if p:
-            var.set(os.path.normpath(p))
-
-    def _toggle_passthrough_state(self):
-        disabled = self.var_pass.get()
-        st = "disabled" if disabled else "readonly"
-        ent_st = "disabled" if disabled else "normal"
-        for info in self.rows_ui.values():
-            info["cb"].configure(state=st)
-            info["ent_val"].configure(state=ent_st)
-            info["btn_browse"].configure(state=ent_st)
-
-    def _delete_profile(self):
-        if len(self.app.cfg["profiles"]) <= 1:
-            return
-        if messagebox.askyesno(APP_NAME, f"Удалить профиль «{self.prof['name']}»?", parent=self):
-            self.app.cfg["profiles"].pop(self.profile_idx)
-            self.app.cfg["active_profile_index"] = self.app.cfg["active_profile_index"] % len(self.app.cfg["profiles"])
-            save_config(self.app.cfg)
-            self.app.refresh_ui()
-            self.app.rebuild_tray_menu()
-            self.destroy()
-
-    def _save(self):
-        name = self.var_name.get().strip() or "Профиль"
-        color_hex = next((c[1] for c in PROFILE_COLORS if c[0] == self.var_color_name.get()), "#a78bfa")
-        passthrough = self.var_pass.get()
-
-        new_bindings = {}
-        for k, info in self.rows_ui.items():
-            if passthrough:
-                new_bindings[k] = {"action": "none", "label": "Игровой бинд (не перехватывается)"}
-                continue
-            aid = TITLE_TO_ACTION_ID.get(info["act_var"].get(), "none")
-            val = info["val_var"].get().strip()
-            if aid == "shortcut" and not parse_combo(val):
-                messagebox.showwarning(APP_NAME, f"Кнопка {k}: укажи корректную комбинацию клавиш (например, ctrl+b или alt+f4).", parent=self)
-                return
-            # Preserve custom label if action & value didn't change
-            orig = info["orig_binding"]
-            if orig.get("action") == aid and orig.get("value", "") == val and orig.get("label"):
-                label = orig["label"]
-            else:
-                label = default_label_for_action(aid, val)
-            entry = {"action": aid, "label": label}
-            if ACTION_BY_ID[aid][2]:
-                entry["value"] = val
-            new_bindings[k] = entry
-
-        updated = {
-            "id": self.prof.get("id", f"prof_{int(time.time())}"),
-            "name": name,
-            "icon": self.var_icon.get().strip() or "⚡",
-            "color": color_hex,
-            "passthrough": passthrough,
-            "desc": self.var_desc.get().strip(),
-            "bindings": new_bindings,
-        }
-
-        if self.is_new:
-            self.app.cfg["profiles"].append(updated)
-            self.app.cfg["active_profile_index"] = len(self.app.cfg["profiles"]) - 1
-        else:
-            self.app.cfg["profiles"][self.profile_idx] = updated
-
-        save_config(self.app.cfg)
-        self.app.refresh_ui()
-        self.app.rebuild_tray_menu()
-        self.app.hud.show(f"{updated['icon']} Сохранено: {updated['name']}", "Новые функции уже активны", updated["color"])
         self.destroy()
 
 
@@ -1122,12 +1059,12 @@ class MouseHubApp:
         self.snipper_open = False
         self.last_press: dict[int, float] = {}
         self.capture_callback = None
+        self.capture_mode = "single"
 
         self.root = tk.Tk()
-        self.root.title(f"MouseHub v{APP_VERSION} — Профили кнопок мыши")
-        self.root.geometry("840x610")
-        self.root.minsize(740, 520)
-        self.root.configure(bg=BG)
+        self.root.title(f"MouseHub v{APP_VERSION}")
+        self.root.geometry("920x600")
+        self.root.minsize(820, 520)
         if ICON_PATH.exists():
             try:
                 self.root.iconbitmap(str(ICON_PATH))
@@ -1136,7 +1073,7 @@ class MouseHubApp:
         self.root.protocol("WM_DELETE_WINDOW", self.hide_window)
 
         self.tray = None
-        self.hud = FloatingHUD(self.root)
+        self.hud = FloatingHUD(self.root, self.theme())
         self.build_ui()
         self.refresh_ui()
 
@@ -1147,174 +1084,386 @@ class MouseHubApp:
         if start_minimized:
             self.root.withdraw()
 
-    def action_keys(self) -> list[str]:
-        return self.cfg.get("action_keys", ["F13", "F14", "F15"])
+    def theme(self) -> dict[str, str]:
+        return THEMES.get(self.cfg.get("theme", "violet"), THEMES["violet"])
+
+    def active_idx(self) -> int:
+        return int(self.cfg.get("active_profile_index", 0)) % len(self.cfg["profiles"])
 
     def active_profile(self) -> dict:
-        idx = self.cfg.get("active_profile_index", 0) % len(self.cfg["profiles"])
-        return self.cfg["profiles"][idx]
+        return self.cfg["profiles"][self.active_idx()]
 
     def build_ui(self):
-        hdr = tk.Frame(self.root, bg=CARD, height=60)
+        for w in self.root.winfo_children():
+            if w is self.hud.win:
+                continue
+            w.destroy()
+
+        t = self.theme()
+        self.root.configure(bg=t["bg"])
+
+        style = ttk.Style(self.root)
+        try:
+            style.theme_use("clam")
+        except Exception:
+            pass
+        style.configure("TCombobox", fieldbackground=t["bg"], background=t["card_alt"], foreground=t["text"], arrowcolor=t["text"])
+        style.map("TCombobox", fieldbackground=[("readonly", t["bg"])], foreground=[("readonly", t["text"])])
+
+        # --- Top Header Bar ---
+        hdr = tk.Frame(self.root, bg=t["panel"], height=58)
         hdr.pack(fill="x")
         hdr.pack_propagate(False)
 
-        tk.Label(hdr, text="🖱️ MouseHub", bg=CARD, fg=TEXT, font=("Segoe UI", 15, "bold")).pack(side="left", padx=(18, 6))
-        tk.Label(hdr, text=f"v{APP_VERSION}", bg=CARD_ALT, fg=ACCENT2, font=("Consolas", 9, "bold"), padx=6, pady=2).pack(side="left", padx=(0, 10))
-        self.lbl_active = tk.Label(hdr, text="", bg=CARD, fg=GREEN, font=("Segoe UI", 11, "bold"))
-        self.lbl_active.pack(side="left", padx=6)
+        tk.Label(hdr, text="🖱️ MouseHub", bg=t["panel"], fg=t["text"], font=("Segoe UI", 14, "bold")).pack(side="left", padx=(16, 6))
+        tk.Label(hdr, text=f"v{APP_VERSION}", bg=t["card_alt"], fg=t["accent_soft"], font=("Consolas", 9, "bold"), padx=6, pady=2).pack(side="left", padx=(0, 14))
 
+        # Switch profile key selector right in the header
+        tk.Label(hdr, text="Смена профиля:", bg=t["panel"], fg=t["muted"], font=("Segoe UI", 9)).pack(side="left")
+        self.var_sw = tk.StringVar(value=self.cfg.get("switch_key", "F16"))
+        cb_sw = ttk.Combobox(hdr, textvariable=self.var_sw, values=TRIGGER_KEY_CHOICES, width=9, state="readonly")
+        cb_sw.pack(side="left", padx=6)
+        cb_sw.bind("<<ComboboxSelected>>", self._on_switch_key_changed)
+
+        self.btn_cap_sw = tk.Button(
+            hdr, text="🎯", bg=t["card_alt"], fg=t["text"], activebackground=t["accent"],
+            relief="flat", padx=7, pady=3, font=("Segoe UI", 9), command=self._capture_switch_key,
+        )
+        self.btn_cap_sw.pack(side="left", padx=(0, 10))
+
+        # Right side of header: Theme switcher + Minimize
         tk.Button(
-            hdr, text="Свернуть в трей", bg=BG, fg=MUTED, activebackground=CARD_ALT, relief="flat",
-            padx=12, pady=5, font=("Segoe UI", 9), command=self.hide_window,
-        ).pack(side="right", padx=14, pady=12)
+            hdr, text="В трей", bg=t["bg"], fg=t["muted"], activebackground=t["card_alt"],
+            relief="flat", padx=10, pady=4, font=("Segoe UI", 9), command=self.hide_window,
+        ).pack(side="right", padx=(6, 14))
 
-        body = tk.Frame(self.root, bg=BG, padx=16, pady=12)
-        body.pack(fill="both", expand=True)
+        self.var_theme = tk.StringVar(value=t["name"])
+        cb_th = ttk.Combobox(hdr, textvariable=self.var_theme, values=THEME_NAMES, width=15, state="readonly")
+        cb_th.pack(side="right", padx=6)
+        cb_th.bind("<<ComboboxSelected>>", self._on_theme_changed)
+        tk.Label(hdr, text="Тема:", bg=t["panel"], fg=t["muted"], font=("Segoe UI", 9)).pack(side="right")
 
-        # Controls toolbar
-        ctrl = tk.Frame(body, bg=CARD, padx=14, pady=10)
-        ctrl.pack(fill="x", pady=(0, 12))
+        # --- Main Two-Column Body ---
+        main = tk.Frame(self.root, bg=t["bg"], padx=14, pady=12)
+        main.pack(fill="both", expand=True)
+        main.columnconfigure(0, weight=0, minsize=255)
+        main.columnconfigure(1, weight=1)
+        main.rowconfigure(0, weight=1)
 
-        self.lbl_keys_summary = tk.Label(ctrl, text="", bg=CARD, fg=TEXT, font=("Segoe UI", 10))
-        self.lbl_keys_summary.pack(side="left")
+        # LEFT COLUMN: Profiles list (click to activate!)
+        left = tk.Frame(main, bg=t["panel"], padx=10, pady=10, highlightbackground=t["border"], highlightthickness=1)
+        left.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
 
+        l_hdr = tk.Frame(left, bg=t["panel"])
+        l_hdr.pack(fill="x", pady=(0, 8))
+        tk.Label(l_hdr, text="Профили", bg=t["panel"], fg=t["text"], font=("Segoe UI", 11, "bold")).pack(side="left")
         tk.Button(
-            ctrl, text="⌨️ Настроить клавиши", bg=CARD_ALT, fg=TEXT, activebackground=ACCENT,
-            relief="flat", padx=10, pady=5, font=("Segoe UI", 9, "bold"), command=self.open_keys_dialog,
-        ).pack(side="left", padx=(12, 6))
+            l_hdr, text="+ Создать", bg=t["accent"], fg=t["btn_fg"], activebackground=t["accent_hover"],
+            relief="flat", padx=10, pady=3, font=("Segoe UI", 9, "bold"), command=self.add_profile,
+        ).pack(side="right")
 
-        tk.Button(
-            ctrl, text="+ Новый профиль", bg=CARD_ALT, fg=TEXT, activebackground=ACCENT,
-            relief="flat", padx=10, pady=5, font=("Segoe UI", 9), command=lambda: self.open_profile_editor(None),
-        ).pack(side="left", padx=4)
+        tk.Label(left, text="Нажми на профиль, чтобы выбрать", bg=t["panel"], fg=t["muted"], font=("Segoe UI", 8)).pack(anchor="w", pady=(0, 6))
 
-        tk.Button(
-            ctrl, text="↻ Следующий профиль", bg=ACCENT, fg=TEXT, activebackground=ACCENT_HOVER,
-            relief="flat", padx=12, pady=5, font=("Segoe UI", 9, "bold"), command=self.cycle_profile,
-        ).pack(side="right", padx=(6, 0))
+        # Scrollable profile list
+        p_wrap = tk.Frame(left, bg=t["panel"])
+        p_wrap.pack(fill="both", expand=True)
+        self.p_canvas = tk.Canvas(p_wrap, bg=t["panel"], highlightthickness=0, bd=0, width=225)
+        p_sb = ttk.Scrollbar(p_wrap, orient="vertical", command=self.p_canvas.yview)
+        self.profiles_frame = tk.Frame(self.p_canvas, bg=t["panel"])
+        self.profiles_frame.bind("<Configure>", lambda _e: self.p_canvas.configure(scrollregion=self.p_canvas.bbox("all")))
+        self.p_win = self.p_canvas.create_window((0, 0), window=self.profiles_frame, anchor="nw")
+        self.p_canvas.bind("<Configure>", lambda e: self.p_canvas.itemconfig(self.p_win, width=e.width))
+        self.p_canvas.configure(yscrollcommand=p_sb.set)
+        self.p_canvas.pack(side="left", fill="both", expand=True)
+        p_sb.pack(side="right", fill="y")
 
-        tk.Button(
-            ctrl, text="🔍 OCR", bg=CARD_ALT, fg=TEXT, activebackground=ACCENT,
-            relief="flat", padx=10, pady=5, font=("Segoe UI", 9), command=self.trigger_ocr,
-        ).pack(side="right", padx=4)
+        # RIGHT COLUMN: Selected profile settings + binds list
+        right = tk.Frame(main, bg=t["panel"], padx=14, pady=12, highlightbackground=t["border"], highlightthickness=1)
+        right.grid(row=0, column=1, sticky="nsew")
 
-        # Scrollable profiles container
-        scroll_wrap = tk.Frame(body, bg=BG)
-        scroll_wrap.pack(fill="both", expand=True)
+        # Profile inline header editor
+        r_top = tk.Frame(right, bg=t["panel"])
+        r_top.pack(fill="x", pady=(0, 8))
 
-        self.canvas = tk.Canvas(scroll_wrap, bg=BG, highlightthickness=0, bd=0)
-        sb = ttk.Scrollbar(scroll_wrap, orient="vertical", command=self.canvas.yview)
-        self.cards_frame = tk.Frame(self.canvas, bg=BG)
-        self.cards_frame.bind("<Configure>", lambda _e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
-        self.canvas_win = self.canvas.create_window((0, 0), window=self.cards_frame, anchor="nw")
-        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfig(self.canvas_win, width=e.width))
-        self.canvas.configure(yscrollcommand=sb.set)
-        self.canvas.pack(side="left", fill="both", expand=True)
-        sb.pack(side="right", fill="y")
-        self.canvas.bind_all("<MouseWheel>", lambda e: self.canvas.yview_scroll(int(-1 * (e.delta / 120)), "units"))
+        self.var_prof_icon = tk.StringVar()
+        cb_ico = ttk.Combobox(r_top, textvariable=self.var_prof_icon, values=PROFILE_ICONS, width=3)
+        cb_ico.pack(side="left", padx=(0, 6))
+        cb_ico.bind("<<ComboboxSelected>>", self._save_profile_meta)
 
-        # Footer
-        foot = tk.Frame(body, bg=CARD, padx=14, pady=10)
-        foot.pack(fill="x", pady=(10, 0))
+        self.var_prof_name = tk.StringVar()
+        ent_name = tk.Entry(
+            r_top, textvariable=self.var_prof_name, bg=t["bg"], fg=t["text"],
+            insertbackground=t["text"], relief="flat", font=("Segoe UI", 12, "bold"), width=24,
+        )
+        ent_name.pack(side="left", fill="x", expand=True, ipady=4, padx=(0, 8))
+        ent_name.bind("<FocusOut>", self._save_profile_meta)
+        ent_name.bind("<Return>", self._save_profile_meta)
 
+        self.btn_del_prof = tk.Button(
+            r_top, text="🗑️ Удалить", bg=t["bg"], fg=t["red"], activebackground=t["card_alt"],
+            relief="flat", padx=10, pady=4, font=("Segoe UI", 9), command=self.delete_active_profile,
+        )
+        self.btn_del_prof.pack(side="right")
+
+        # Passthrough toggle + "+ Добавить бинд" button
+        r_bar = tk.Frame(right, bg=t["panel"])
+        r_bar.pack(fill="x", pady=(0, 10))
+
+        self.var_pass = tk.BooleanVar()
+        tk.Checkbutton(
+            r_bar, text="Не перехватывать клавиши (игровой режим / passthrough)",
+            variable=self.var_pass, bg=t["panel"], fg=t["muted"], selectcolor=t["bg"],
+            activebackground=t["panel"], activeforeground=t["text"], font=("Segoe UI", 9),
+            command=self._save_profile_meta,
+        ).pack(side="left")
+
+        self.btn_add_bind = tk.Button(
+            r_bar, text="＋ Добавить бинд", bg=t["accent"], fg=t["btn_fg"],
+            activebackground=t["accent_hover"], relief="flat", padx=14, pady=6,
+            font=("Segoe UI", 10, "bold"), command=self.add_bind,
+        )
+        self.btn_add_bind.pack(side="right")
+
+        # Divider
+        tk.Frame(right, bg=t["border"], height=1).pack(fill="x", pady=(0, 10))
+
+        # Scrollable binds list
+        b_wrap = tk.Frame(right, bg=t["panel"])
+        b_wrap.pack(fill="both", expand=True)
+        self.b_canvas = tk.Canvas(b_wrap, bg=t["panel"], highlightthickness=0, bd=0)
+        b_sb = ttk.Scrollbar(b_wrap, orient="vertical", command=self.b_canvas.yview)
+        self.binds_frame = tk.Frame(self.b_canvas, bg=t["panel"])
+        self.binds_frame.bind("<Configure>", lambda _e: self.b_canvas.configure(scrollregion=self.b_canvas.bbox("all")))
+        self.b_win = self.b_canvas.create_window((0, 0), window=self.binds_frame, anchor="nw")
+        self.b_canvas.bind("<Configure>", lambda e: self.b_canvas.itemconfig(self.b_win, width=e.width))
+        self.b_canvas.configure(yscrollcommand=b_sb.set)
+        self.b_canvas.pack(side="left", fill="both", expand=True)
+        b_sb.pack(side="right", fill="y")
+
+        # Footer bar
+        foot = tk.Frame(self.root, bg=t["panel"], padx=16, pady=8)
+        foot.pack(fill="x")
         self.var_startup = tk.BooleanVar(value=is_startup_enabled())
         tk.Checkbutton(
-            foot, text="Запускать MouseHub автоматически при старте Windows (свёрнутым в трей)",
-            variable=self.var_startup, bg=CARD, fg=TEXT, selectcolor=BG,
-            activebackground=CARD, activeforeground=TEXT, font=("Segoe UI", 10),
+            foot, text="Автозапуск с Windows (свёрнутым в трей)",
+            variable=self.var_startup, bg=t["panel"], fg=t["text"], selectcolor=t["bg"],
+            activebackground=t["panel"], activeforeground=t["text"], font=("Segoe UI", 9),
             command=self.toggle_startup,
-        ).pack(anchor="w")
+        ).pack(side="left")
 
         tk.Label(
-            foot,
-            text="Нажми «✏️ Настроить» (или кликни по любой кнопке профиля), чтобы поменять функции — включая перелистывание рабочих столов, OCR, медиаклавиши и свои хоткеи.",
-            bg=CARD, fg=MUTED, font=("Segoe UI", 9),
-        ).pack(anchor="w", pady=(4, 0))
+            foot, text="Клик по профилю слева переключает его • «＋ Добавить бинд» — клавиша и команда",
+            bg=t["panel"], fg=t["muted"], font=("Segoe UI", 9),
+        ).pack(side="right")
 
     def refresh_ui(self):
+        t = self.theme()
+        act_idx = self.active_idx()
         prof = self.active_profile()
-        self.lbl_active.config(text=f"● {prof['icon']} {prof['name']}", fg=prof.get("color", GREEN))
-        sw = self.cfg.get("switch_key", "F16")
-        ak = ", ".join(self.action_keys())
-        self.lbl_keys_summary.config(text=f"Смена: {sw}   •   Кнопки: {ak}")
 
-        for w in self.cards_frame.winfo_children():
+        # Refresh left profiles list
+        for w in self.profiles_frame.winfo_children():
             w.destroy()
 
-        active_idx = self.cfg.get("active_profile_index", 0) % len(self.cfg["profiles"])
         for idx, p in enumerate(self.cfg["profiles"]):
-            is_act = idx == active_idx
-            border = p.get("color", ACCENT) if is_act else BORDER_DIM
-            outer = tk.Frame(self.cards_frame, bg=border, padx=2 if is_act else 1, pady=2 if is_act else 1)
-            outer.pack(fill="x", pady=6)
+            is_act = idx == act_idx
+            bg = t["card_active"] if is_act else t["card"]
+            border = t["accent"] if is_act else t["border"]
+            outer = tk.Frame(self.profiles_frame, bg=border, padx=2 if is_act else 1, pady=2 if is_act else 1, cursor="hand2")
+            outer.pack(fill="x", pady=4)
 
-            card_bg = "#201b33" if is_act else CARD
-            card = tk.Frame(outer, bg=card_bg, padx=14, pady=10)
+            card = tk.Frame(outer, bg=bg, padx=10, pady=9, cursor="hand2")
             card.pack(fill="x")
 
-            top = tk.Frame(card, bg=card_bg)
-            top.pack(fill="x")
-            tk.Label(top, text=f"{p['icon']} {p['name']}", bg=card_bg, fg=TEXT, font=("Segoe UI", 12, "bold")).pack(side="left")
-            if is_act:
-                tk.Label(top, text="АКТИВЕН", bg=p.get("color", ACCENT), fg="#0f0d16", font=("Segoe UI", 8, "bold"), padx=8, pady=2).pack(side="left", padx=10)
+            row = tk.Frame(card, bg=bg, cursor="hand2")
+            row.pack(fill="x")
 
-            tk.Button(
-                top, text="✏️ Настроить", bg=CARD_ALT, fg=TEXT, activebackground=ACCENT, relief="flat",
-                padx=10, pady=2, font=("Segoe UI", 9), command=lambda i=idx: self.open_profile_editor(i),
-            ).pack(side="right", padx=(6, 0))
+            dot = "● " if is_act else "   "
+            l_title = tk.Label(
+                row, text=f"{dot}{p.get('icon', '⚡')} {p.get('name', 'Профиль')}",
+                bg=bg, fg=t["text"], font=("Segoe UI", 10, "bold" if is_act else "normal"),
+                anchor="w", cursor="hand2",
+            )
+            l_title.pack(side="left", fill="x", expand=True)
 
-            if not is_act:
+            cnt = len(p.get("bindings", []))
+            sub_txt = "игровой (passthrough)" if p.get("passthrough") else (f"биндов: {cnt}" if cnt else "пустой")
+            l_sub = tk.Label(card, text="     " + sub_txt, bg=bg, fg=t["accent_soft"] if is_act else t["muted"], font=("Segoe UI", 8), anchor="w", cursor="hand2")
+            l_sub.pack(fill="x", pady=(2, 0))
+
+            for w_click in (outer, card, row, l_title, l_sub):
+                w_click.bind("<Button-1>", lambda _e, i=idx: self.select_profile(i, show_hud=False))
+
+        # Refresh right profile meta
+        self.var_prof_icon.set(prof.get("icon", "⚡"))
+        self.var_prof_name.set(prof.get("name", "Профиль"))
+        self.var_pass.set(bool(prof.get("passthrough", False)))
+        self.btn_del_prof.configure(state="normal" if len(self.cfg["profiles"]) > 1 else "disabled")
+        self.btn_add_bind.configure(state="disabled" if prof.get("passthrough") else "normal")
+
+        # Refresh right binds list
+        for w in self.binds_frame.winfo_children():
+            w.destroy()
+
+        if prof.get("passthrough"):
+            empty = tk.Frame(self.binds_frame, bg=t["card"], padx=20, pady=28)
+            empty.pack(fill="x", pady=10)
+            tk.Label(empty, text="🎮 Включён игровой режим (passthrough)", bg=t["card"], fg=t["text"], font=("Segoe UI", 11, "bold")).pack()
+            tk.Label(empty, text="Все доп. кнопки мыши пропускаются напрямую в игры и не перехватываются MouseHub.", bg=t["card"], fg=t["muted"], font=("Segoe UI", 9)).pack(pady=(4, 0))
+        else:
+            binds = prof.get("bindings", [])
+            if not binds:
+                empty = tk.Frame(self.binds_frame, bg=t["card"], padx=20, pady=32)
+                empty.pack(fill="x", pady=10)
+                tk.Label(empty, text="В этом профиле пока нет биндов", bg=t["card"], fg=t["text"], font=("Segoe UI", 11, "bold")).pack()
+                tk.Label(
+                    empty,
+                    text="Нажми «＋ Добавить бинд», выбери клавишу (например F13) и команду (например Win + Ctrl + →).",
+                    bg=t["card"], fg=t["muted"], font=("Segoe UI", 9),
+                ).pack(pady=(4, 12))
                 tk.Button(
-                    top, text="Выбрать", bg=BG, fg=TEXT, activebackground=ACCENT, relief="flat",
-                    padx=10, pady=2, font=("Segoe UI", 9), command=lambda i=idx: self.select_profile(i),
-                ).pack(side="right")
+                    empty, text="＋ Добавить первый бинд", bg=t["accent"], fg=t["btn_fg"],
+                    activebackground=t["accent_hover"], relief="flat", padx=16, pady=7,
+                    font=("Segoe UI", 10, "bold"), command=self.add_bind,
+                ).pack()
+            else:
+                for b_idx, b in enumerate(binds):
+                    row = tk.Frame(self.binds_frame, bg=t["card"], padx=12, pady=10, highlightbackground=t["border"], highlightthickness=1)
+                    row.pack(fill="x", pady=4)
 
-            if p.get("desc"):
-                tk.Label(card, text=p["desc"], bg=card_bg, fg=MUTED, font=("Segoe UI", 9)).pack(anchor="w", pady=(2, 6))
+                    # Trigger key badge
+                    tk.Label(
+                        row, text=b.get("key", "?"), bg=t["bg"], fg=t["accent_soft"],
+                        font=("Consolas", 11, "bold"), width=9, pady=4,
+                    ).pack(side="left", padx=(0, 10))
 
-            # Render pills in rows of up to 3 for clean wrapping
-            keys = self.action_keys()
-            for row_start in range(0, len(keys), 3):
-                binds_row = tk.Frame(card, bg=card_bg)
-                binds_row.pack(fill="x", pady=(0, 4))
-                for k in keys[row_start : row_start + 3]:
-                    b = p.get("bindings", {}).get(k, {})
-                    pill = tk.Frame(binds_row, bg=BG, padx=10, pady=6, cursor="hand2")
-                    pill.pack(side="left", padx=(0, 8), fill="x", expand=True)
-                    lbl_k = tk.Label(pill, text=k, bg=BG, fg=p.get("color", ACCENT2), font=("Consolas", 10, "bold"), cursor="hand2")
-                    lbl_k.pack(side="left")
-                    lbl_t = tk.Label(pill, text="  " + b.get("label", "—"), bg=BG, fg=TEXT, font=("Segoe UI", 9), cursor="hand2")
-                    lbl_t.pack(side="left")
-                    for w_click in (pill, lbl_k, lbl_t):
-                        w_click.bind("<Button-1>", lambda _e, i=idx: self.open_profile_editor(i))
+                    tk.Label(row, text="→", bg=t["card"], fg=t["muted"], font=("Segoe UI", 11, "bold")).pack(side="left", padx=(0, 10))
+
+                    cmd_main, cmd_note = describe_bind(b)
+                    info_col = tk.Frame(row, bg=t["card"])
+                    info_col.pack(side="left", fill="x", expand=True)
+                    tk.Label(info_col, text=cmd_main, bg=t["card"], fg=t["text"], font=("Consolas", 10, "bold"), anchor="w").pack(fill="x")
+                    if cmd_note:
+                        tk.Label(info_col, text=cmd_note, bg=t["card"], fg=t["muted"], font=("Segoe UI", 8), anchor="w").pack(fill="x")
+
+                    tk.Button(
+                        row, text="✕", bg=t["bg"], fg=t["red"], activebackground=t["card_alt"],
+                        relief="flat", padx=8, pady=4, font=("Segoe UI", 9, "bold"),
+                        command=lambda bi=b_idx: self.delete_bind(bi),
+                    ).pack(side="right", padx=(6, 0))
+
+                    tk.Button(
+                        row, text="✏️", bg=t["card_alt"], fg=t["text"], activebackground=t["accent"],
+                        relief="flat", padx=9, pady=4, font=("Segoe UI", 9),
+                        command=lambda bi=b_idx: self.edit_bind(bi),
+                    ).pack(side="right")
 
         if self.tray:
-            self.tray.title = f"MouseHub — {prof['icon']} {prof['name']}"
+            self.tray.title = f"MouseHub — {prof.get('icon', '⚡')} {prof.get('name', 'Профиль')}"
 
-    def open_keys_dialog(self):
-        KeysDialog(self)
+    def _on_theme_changed(self, _e=None):
+        tid = THEME_NAME_TO_ID.get(self.var_theme.get(), "violet")
+        self.cfg["theme"] = tid
+        save_config(self.cfg)
+        self.hud.apply_theme(self.theme())
+        self.build_ui()
+        self.refresh_ui()
+        self.hud.show(f"Тема: {self.theme()['name']}", "Оформление обновлено")
 
-    def open_profile_editor(self, idx: int | None):
-        ProfileEditorDialog(self, idx)
+    def _on_switch_key_changed(self, _e=None):
+        self.cfg["switch_key"] = self.var_sw.get()
+        save_config(self.cfg)
+        self.hud.show(f"Смена профиля: {self.cfg['switch_key']}", "Готово к работе")
 
-    def select_profile(self, idx: int):
+    def _capture_switch_key(self):
+        t = self.theme()
+        self.btn_cap_sw.config(text="...", bg=t["amber"], fg="#111111")
+        self.hud.show("Нажми кнопку смены профиля", "Esc — отмена", t["amber"])
+
+        def on_key(kname: str):
+            def _apply():
+                self.btn_cap_sw.config(text="🎯", bg=self.theme()["card_alt"], fg=self.theme()["text"])
+                if kname != "Esc":
+                    self.var_sw.set(kname)
+                    self.cfg["switch_key"] = kname
+                    save_config(self.cfg)
+                    self.hud.show(f"Смена профиля: {kname}", "Сохранено")
+            self.root.after(0, _apply)
+
+        self.capture_mode = "single"
+        self.capture_callback = on_key
+
+    def _save_profile_meta(self, _e=None):
+        prof = self.active_profile()
+        new_name = self.var_prof_name.get().strip() or prof.get("name", "Профиль")
+        prof["name"] = new_name
+        prof["icon"] = self.var_prof_icon.get().strip() or "⚡"
+        prof["passthrough"] = bool(self.var_pass.get())
+        save_config(self.cfg)
+        self.refresh_ui()
+        self.rebuild_tray_menu()
+
+    def add_profile(self):
+        num = len(self.cfg["profiles"]) + 1
+        new_prof = {
+            "id": f"profile_{int(time.time())}",
+            "name": f"Профиль {num}",
+            "icon": "⚡",
+            "passthrough": False,
+            "bindings": [],
+        }
+        self.cfg["profiles"].append(new_prof)
+        self.cfg["active_profile_index"] = len(self.cfg["profiles"]) - 1
+        save_config(self.cfg)
+        self.refresh_ui()
+        self.rebuild_tray_menu()
+
+    def delete_active_profile(self):
+        if len(self.cfg["profiles"]) <= 1:
+            return
+        prof = self.active_profile()
+        if messagebox.askyesno(APP_NAME, f"Удалить профиль «{prof['name']}»?", parent=self.root):
+            self.cfg["profiles"].pop(self.active_idx())
+            self.cfg["active_profile_index"] = self.active_idx() % len(self.cfg["profiles"])
+            save_config(self.cfg)
+            self.refresh_ui()
+            self.rebuild_tray_menu()
+
+    def add_bind(self):
+        BindEditorDialog(self, self.active_idx(), None)
+
+    def edit_bind(self, bind_idx: int):
+        BindEditorDialog(self, self.active_idx(), bind_idx)
+
+    def delete_bind(self, bind_idx: int):
+        prof = self.active_profile()
+        if 0 <= bind_idx < len(prof.get("bindings", [])):
+            prof["bindings"].pop(bind_idx)
+            save_config(self.cfg)
+            self.refresh_ui()
+
+    def select_profile(self, idx: int, show_hud: bool = True):
         self.cfg["active_profile_index"] = idx % len(self.cfg["profiles"])
         save_config(self.cfg)
         p = self.active_profile()
-        keys = self.action_keys()
-        sub = "  |  ".join(f"{k}: {p.get('bindings', {}).get(k, {}).get('label', '—')}" for k in keys[:4])
-        self.hud.show(f"{p['icon']} Профиль: {p['name']}", sub, p.get("color", ACCENT), duration_ms=2400)
+        if show_hud:
+            binds = p.get("bindings", [])
+            if p.get("passthrough"):
+                sub = "Игровой режим (без перехвата)"
+            elif binds:
+                sub = "  |  ".join(f"{b['key']}: {describe_bind(b)[0]}" for b in binds[:3])
+            else:
+                sub = "Пустой профиль"
+            self.hud.show(f"{p.get('icon', '⚡')} {p.get('name', 'Профиль')}", sub, duration_ms=2200)
         self.root.after(0, self.refresh_ui)
 
     def select_profile_by_id(self, prof_id: str):
         for i, p in enumerate(self.cfg["profiles"]):
-            if p.get("id") == prof_id:
-                self.select_profile(i)
+            if p.get("id") == prof_id or p.get("name", "").lower() == prof_id:
+                self.select_profile(i, show_hud=True)
                 return
 
     def start_udp_listener(self):
-        """Listens on localhost UDP 18995 for external profile switching (e.g. from scripts)."""
         def _loop():
             try:
                 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -1332,8 +1481,8 @@ class MouseHubApp:
         threading.Thread(target=_loop, daemon=True).start()
 
     def cycle_profile(self):
-        nxt = (self.cfg.get("active_profile_index", 0) + 1) % len(self.cfg["profiles"])
-        self.select_profile(nxt)
+        nxt = (self.active_idx() + 1) % len(self.cfg["profiles"])
+        self.select_profile(nxt, show_hud=True)
 
     def trigger_ocr(self):
         if self.snipper_open:
@@ -1351,81 +1500,66 @@ class MouseHubApp:
                 ScreenSnipper(self.root, on_crop)
             except Exception as e:
                 self.snipper_open = False
-                self.hud.show("Ошибка OCR", str(e)[:60], RED)
+                self.hud.show("Ошибка OCR", str(e)[:60], self.theme()["red"])
 
         self.root.after(0, _open)
 
     def _run_ocr_worker(self, cropped_img):
+        t = self.theme()
         try:
             text = recognize_pil_image(cropped_img)
             if text.strip():
                 copy_to_clipboard(text)
                 one_line = " ".join(text.split())
                 preview = one_line[:65] + ("…" if len(one_line) > 65 else "")
-                self.hud.show(f"✅ OCR скопирован ({len(text)} симв.)", preview, GREEN, duration_ms=2600)
+                self.hud.show(f"✅ OCR скопирован ({len(text)} симв.)", preview, t["green"], duration_ms=2600)
             else:
-                self.hud.show("OCR: текст не найден", "Попробуй выделить область чуть крупнее", AMBER, duration_ms=2000)
+                self.hud.show("OCR: текст не найден", "Выдели область чуть крупнее", t["amber"], duration_ms=2000)
         except Exception as e:
-            self.hud.show("Ошибка OCR", str(e)[:70], RED, duration_ms=2500)
+            self.hud.show("Ошибка OCR", str(e)[:70], t["red"], duration_ms=2500)
 
-    def execute_binding(self, key_name: str):
-        p = self.active_profile()
-        if p.get("passthrough", False):
-            return
-        b = p.get("bindings", {}).get(key_name, {})
-        act = b.get("action", "none")
+    def execute_bind(self, bind: dict):
+        t = self.theme()
+        act = bind.get("action", "shortcut")
+        val = bind.get("value", "")
 
-        if act == "ocr":
+        if act == "shortcut":
+            send_combo(val)
+            self.hud.show(f"⌨️ {format_combo_pretty(val)}", bind.get("note", ""), t["accent"], duration_ms=1000)
+        elif act == "desktop_cycle":
+            title, sub = switch_virtual_desktop_cycle()
+            self.hud.show(title, sub, t["blue"], duration_ms=1400)
+        elif act == "ocr":
             self.trigger_ocr()
         elif act == "topmost":
             state, title = toggle_active_window_topmost()
             if state == "pinned":
-                self.hud.show("📌 Закреплено поверх окон", title, GREEN, duration_ms=1900)
+                self.hud.show("📌 Закреплено поверх окон", title, t["green"], duration_ms=1800)
             elif state == "unpinned":
-                self.hud.show("📍 Откреплено", title, MUTED, duration_ms=1600)
+                self.hud.show("📍 Откреплено", title, t["muted"], duration_ms=1500)
             else:
-                self.hud.show("⚠ Не удалось закрепить", title, AMBER, duration_ms=2200)
-        elif act == "desktop_cycle":
-            title, sub = switch_virtual_desktop("cycle")
-            self.hud.show(title, sub, BLUE, duration_ms=1400)
-        elif act == "desktop_next":
-            title, sub = switch_virtual_desktop("next")
-            self.hud.show(title, sub, BLUE, duration_ms=1400)
-        elif act == "desktop_prev":
-            title, sub = switch_virtual_desktop("prev")
-            self.hud.show(title, sub, BLUE, duration_ms=1400)
-        elif act == "task_view":
-            send_vks([VK_MAP["Win"], VK_MAP["Tab"]])
-            self.hud.show("🗂️ Обзор рабочих столов", "Win + Tab", BLUE, duration_ms=1100)
-        elif act == "minimize_all":
-            send_vks([VK_MAP["Win"], VK_MAP["D"]])
-            self.hud.show("🪟 Рабочий стол (Win+D)", "", BLUE, duration_ms=1100)
+                self.hud.show("⚠ Не удалось закрепить", title, t["amber"], duration_ms=2000)
         elif act == "fix_taskbar":
             title, sub = fix_windows_taskbar()
-            self.hud.show(title, sub, GREEN, duration_ms=1600)
+            self.hud.show(title, sub, t["green"], duration_ms=1500)
         elif act == "media_play_pause":
             send_vks([VK_MAP["MediaPlayPause"]], pre_delay=0.01)
-            self.hud.show("⏯️ Пауза / Плей", "", ACCENT2, duration_ms=900)
+            self.hud.show("⏯️ Пауза / Плей", "", t["accent"], duration_ms=900)
         elif act == "media_next":
             send_vks([VK_MAP["MediaNext"]], pre_delay=0.01)
-            self.hud.show("⏭️ Следующий трек", "", ACCENT2, duration_ms=900)
+            self.hud.show("⏭️ Следующий трек", "", t["accent"], duration_ms=900)
         elif act == "media_prev":
             send_vks([VK_MAP["MediaPrev"]], pre_delay=0.01)
-            self.hud.show("⏮️ Предыдущий трек", "", ACCENT2, duration_ms=900)
+            self.hud.show("⏮️ Предыдущий трек", "", t["accent"], duration_ms=900)
         elif act == "volume_mute":
             send_vks([VK_MAP["VolumeMute"]], pre_delay=0.01)
-            self.hud.show("🔇 Звук переключён", "", ACCENT2, duration_ms=900)
-        elif act == "shortcut":
-            val = b.get("value", "")
-            send_combo(val)
-            self.hud.show(f"{p['icon']} {b.get('label', val)}", "", p.get("color", AMBER), duration_ms=950)
+            self.hud.show("🔇 Звук переключён", "", t["accent"], duration_ms=900)
         elif act == "launch":
-            val = b.get("value", "")
             if val and os.path.exists(val):
                 subprocess.Popen([val])
-                self.hud.show(f"▶ {b.get('label', 'Запуск')}", "", BLUE, duration_ms=1300)
+                self.hud.show(f"🚀 {Path(val).stem}", bind.get("note", ""), t["blue"], duration_ms=1200)
             else:
-                self.hud.show("Программа не найдена", f"Измени путь в настройке профиля: {val}", RED, duration_ms=2500)
+                self.hud.show("Файл не найден", val, t["red"], duration_ms=2200)
 
     def start_hook_thread(self):
         def _hook_loop():
@@ -1437,14 +1571,37 @@ class MouseHubApp:
                     if not (kb.flags & LLKHF_INJECTED):
                         vk = kb.vkCode
 
-                        # Live key-capture mode from KeysDialog
+                        # Live key / combo capture mode
                         cb = self.capture_callback
                         if cb is not None:
-                            kname = VK_TO_NAME.get(vk)
-                            if kname:
+                            if vk == 0x1B:  # Esc cancels capture
                                 self.capture_callback = None
-                                cb(kname)
+                                cb("Esc")
                                 return 1
+                            if self.capture_mode == "combo":
+                                if vk in MODIFIER_VKS:
+                                    return 1  # wait for non-modifier key while holding modifiers
+                                kname = VK_TO_NAME.get(vk)
+                                if kname:
+                                    mods = []
+                                    if is_vk_down(0x5B) or is_vk_down(0x5C):
+                                        mods.append("Win")
+                                    if is_vk_down(0x11) or is_vk_down(0xA2) or is_vk_down(0xA3):
+                                        mods.append("Ctrl")
+                                    if is_vk_down(0x12) or is_vk_down(0xA4) or is_vk_down(0xA5):
+                                        mods.append("Alt")
+                                    if is_vk_down(0x10) or is_vk_down(0xA0) or is_vk_down(0xA1):
+                                        mods.append("Shift")
+                                    combo_str = " + ".join(mods + [kname])
+                                    self.capture_callback = None
+                                    cb(combo_str)
+                                    return 1
+                            else:
+                                kname = VK_TO_NAME.get(vk)
+                                if kname:
+                                    self.capture_callback = None
+                                    cb(kname)
+                                    return 1
 
                         sw_vk = resolve_vk(self.cfg.get("switch_key", "F16")) or 0x7F
                         now = time.monotonic()
@@ -1457,15 +1614,12 @@ class MouseHubApp:
 
                         prof = self.active_profile()
                         if not prof.get("passthrough", False):
-                            for kn in self.action_keys():
-                                kvk = resolve_vk(kn)
+                            for b in prof.get("bindings", []):
+                                kvk = resolve_vk(b.get("key", ""))
                                 if kvk and vk == kvk:
-                                    act = prof.get("bindings", {}).get(kn, {}).get("action", "none")
-                                    if act == "none":
-                                        break  # don't swallow unbound keys
                                     if now - self.last_press.get(vk, 0) > 0.18:
                                         self.last_press[vk] = now
-                                        threading.Thread(target=self.execute_binding, args=(kn,), daemon=True).start()
+                                        threading.Thread(target=self.execute_bind, args=(dict(b),), daemon=True).start()
                                     return 1
 
                 return user32.CallNextHookEx(self.hook_id, nCode, wParam, lParam)
@@ -1513,7 +1667,7 @@ class MouseHubApp:
 
     def _build_tray_menu(self) -> pystray.Menu:
         def _make_select(profile_index: int):
-            return lambda _icon, _item: self.select_profile(profile_index)
+            return lambda _icon, _item: self.select_profile(profile_index, show_hud=True)
 
         items = [
             pystray.MenuItem("Открыть MouseHub", self.show_window, default=True),
@@ -1523,14 +1677,12 @@ class MouseHubApp:
         for idx, p in enumerate(self.cfg["profiles"]):
             items.append(
                 pystray.MenuItem(
-                    f"{p.get('icon', '⚡')} Профиль: {p.get('name', f'#{idx + 1}')}",
+                    f"{p.get('icon', '⚡')} {p.get('name', f'Профиль {idx + 1}')}",
                     _make_select(idx),
                 )
             )
         items.extend([
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("🔄 Перелистнуть рабочий стол", lambda _i, _it: self.hud.show(*switch_virtual_desktop("cycle"), BLUE, 1400)),
-            pystray.MenuItem("🔍 OCR-скриншот сейчас", lambda _i, _it: self.trigger_ocr()),
             pystray.MenuItem("Выход", self.quit_app),
         ])
         return pystray.Menu(*items)
